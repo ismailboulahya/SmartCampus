@@ -137,7 +137,7 @@ export default function AppShell({ session, path, pages, badges = {}, onNavigate
 
           <main
             ref={mainRef}
-            className="flex-1 overflow-y-auto p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-6 lg:p-8 lg:pb-8"
+            className="m-0 max-w-none flex-1 overflow-y-auto p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-6 lg:p-8 lg:pb-8"
           >
             {children}
           </main>

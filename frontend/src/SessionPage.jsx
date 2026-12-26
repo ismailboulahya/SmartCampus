@@ -1,9 +1,13 @@
 import { useState } from "react";
+import { Lock } from "lucide-react";
 import { api } from "./api";
+import AuthShell from "@/components/auth/AuthShell";
+import { AuthError, AuthField, AuthSubmit, PasswordField } from "@/components/auth/AuthFields";
 
 export default function Login({ onLogin, onForgot }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
   async function login(event) {
     event.preventDefault();
     const body = Object.fromEntries(new FormData(event.currentTarget));
@@ -23,31 +27,47 @@ export default function Login({ onLogin, onForgot }) {
       setBusy(false);
     }
   }
+
   return (
-    <section className="card login">
-      <h1>Connexion</h1>
-      <form onSubmit={login}>
-        <label>
-          Adresse institutionnelle
-          <input name="email" type="email" autoComplete="username" required autoFocus />
-        </label>
-        <label>
-          Mot de passe
-          <input name="password" type="password" autoComplete="current-password" required />
-        </label>
-        {error && (
-          <p className="notice error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="primary" disabled={busy}>
-          {busy ? "Connexion…" : "Se connecter"}
-        </button>
+    <AuthShell
+      icon={Lock}
+      title="Connexion"
+      subtitle="Connectez-vous à votre espace SmartCampus."
+    >
+      <form onSubmit={login} className="space-y-5">
+        <AuthField
+          label="Adresse institutionnelle"
+          name="email"
+          type="email"
+          placeholder="prenom.nom@usms.ac.ma"
+          autoComplete="username"
+          required
+          autoFocus
+        />
+        <PasswordField
+          label="Mot de passe"
+          name="password"
+          placeholder="Votre mot de passe"
+          autoComplete="current-password"
+          required
+        />
+        {error && <AuthError>{error}</AuthError>}
+        <AuthSubmit busy={busy} busyText="Connexion...">
+          Se connecter
+        </AuthSubmit>
       </form>
-      <a href="/mot-de-passe" className="link-btn" onClick={(event) => {
-        event.preventDefault();
-        onForgot();
-      }}>Mot de passe oublié ?</a>
-    </section>
+      <div className="mt-5 flex items-center justify-end">
+        <a
+          href="/mot-de-passe"
+          className="text-sm font-medium text-auth hover:text-auth-hover hover:underline"
+          onClick={(event) => {
+            event.preventDefault();
+            onForgot();
+          }}
+        >
+          Mot de passe oublié ?
+        </a>
+      </div>
+    </AuthShell>
   );
 }

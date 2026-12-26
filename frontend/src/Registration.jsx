@@ -1,21 +1,19 @@
 import { useState } from "react";
+import { CircleCheck, MailCheck, ShieldCheck, UserPlus } from "lucide-react";
 import { api } from "./api";
+import AuthShell from "@/components/auth/AuthShell";
+import { AuthError, AuthField, AuthSubmit, PasswordField } from "@/components/auth/AuthFields";
+import { cn } from "@/lib/utils";
 
 function Field({ label, ...props }) {
-  return (
-    <label>
-      {label}
-      <input required maxLength={255} {...props} />
-    </label>
-  );
+  return <AuthField label={label} required maxLength={255} {...props} />;
 }
 
 function Password({ fresh = false }) {
   return (
-    <Field
+    <PasswordField
       label="Mot de passe"
       name="password"
-      type="password"
       autoComplete={fresh ? "new-password" : "current-password"}
       minLength={fresh ? 8 : undefined}
       maxLength={72}
@@ -42,16 +40,12 @@ function RequestForm({ onSubmit, button, children }) {
     }
   }
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} className="space-y-5">
       {children}
-      {error && (
-        <p className="notice error" role="alert">
-          {error}
-        </p>
-      )}
-      <button className="primary" disabled={busy}>
-        {busy ? "En cours…" : button}
-      </button>
+      {error && <AuthError>{error}</AuthError>}
+      <AuthSubmit busy={busy} busyText="En cours…">
+        {button}
+      </AuthSubmit>
     </form>
   );
 }
@@ -81,26 +75,37 @@ function Signup({ onSent }) {
   return (
     <RequestForm onSubmit={register} button="Demander mon inscription">
       <fieldset>
-        <legend>Profil universitaire</legend>
-        <div className="roles">
+        <legend className="mb-1.5 text-sm font-medium text-gray-700 dark:text-slate-300">
+          Profil universitaire
+        </legend>
+        <div className="grid grid-cols-2 gap-3">
           {[
             ["STUDENT", "Étudiant"],
             ["TEACHER", "Enseignant"],
           ].map(([value, name]) => (
-            <label key={value}>
+            <label
+              key={value}
+              className={cn(
+                "flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors",
+                role === value
+                  ? "border-auth bg-auth/5 text-foreground"
+                  : "border-border text-muted-foreground hover:border-auth/40",
+              )}
+            >
               <input
                 type="radio"
                 name="role"
                 value={value}
                 checked={role === value}
                 onChange={() => setRole(value)}
+                className="size-4 accent-auth"
               />
               {name}
             </label>
           ))}
         </div>
       </fieldset>
-      <div className="pair">
+      <div className="grid grid-cols-2 gap-3">
         <Field label="Prénom" name="firstName" autoComplete="given-name" />
         <Field label="Nom" name="lastName" autoComplete="family-name" />
       </div>
@@ -111,7 +116,7 @@ function Signup({ onSent }) {
         placeholder="prenom.nom@usms.ac.ma"
         autoComplete="email"
       />
-      <div className="pair" key={role}>
+      <div className="grid grid-cols-2 gap-3" key={role}>
         {role === "STUDENT" ? (
           <>
             <Field label="CNE" name="cne" />
@@ -129,12 +134,66 @@ function Signup({ onSent }) {
   );
 }
 
+function StepList({ current }) {
+  const steps = ["Profil universitaire", "Adresse institutionnelle", "Double authentification"];
+  return (
+    <ol className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2" aria-label="Étapes de l’inscription">
+      {steps.map((label, index) => {
+        const complete = index < current;
+        const active = index === current;
+        return (
+          <li
+            key={label}
+            aria-current={active ? "step" : undefined}
+            className="flex items-center gap-2"
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
+                complete
+                  ? "border-auth bg-auth text-white"
+                  : active
+                    ? "border-auth text-auth"
+                    : "border-muted-foreground/40 text-muted-foreground",
+              )}
+            >
+              {complete ? "✓" : index + 1}
+            </span>
+            <span
+              className={cn(
+                "text-xs font-medium",
+                complete || active ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
+              {label}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 const titles = {
   register: "Créer mon compte",
   sent: "Consultez votre messagerie",
   confirm: "Vérifier mon adresse",
   mfa: "Associer mon application",
   done: "Dossier complet",
+};
+
+const subtitles = {
+  register: "Étudiant ou enseignant : demandez la création de votre compte.",
+  confirm: "Confirmez le mot de passe choisi à l’inscription.",
+};
+
+const icons = {
+  register: UserPlus,
+  sent: MailCheck,
+  confirm: MailCheck,
+  mfa: ShieldCheck,
+  done: CircleCheck,
 };
 
 export default function Registration({ initialToken }) {
@@ -165,43 +224,35 @@ export default function Registration({ initialToken }) {
     setStage("done");
   }
   return (
-    <div className="form-layout">
-      <aside className="journey">
-        <h2>Votre inscription</h2>
-        <ol>
-          {["Profil universitaire", "Adresse institutionnelle", "Double authentification"].map(
-            (label, index) => (
-              <li
-                key={label}
-                className={index < current ? "complete" : ""}
-                aria-current={index === current ? "step" : undefined}
-              >
-                <span aria-hidden="true">{index < current ? "✓" : index + 1}</span>
-                {label}
-              </li>
-            ),
-          )}
-        </ol>
-      </aside>
-      <section className="card" key={stage}>
-        <h1>{titles[stage]}</h1>
+    <AuthShell
+      icon={icons[stage]}
+      title={titles[stage]}
+      subtitle={subtitles[stage]}
+      maxWidth="lg:max-w-lg"
+    >
+      <div key={stage}>
+        <StepList current={current} />
         {stage === "register" && <Signup onSent={sent} />}
         {stage === "confirm" && (
-          <>
-            <p>Confirmez le mot de passe choisi à l’inscription.</p>
-            <RequestForm onSubmit={confirm} button="Confirmer mon adresse">
-              <Password />
-            </RequestForm>
-          </>
+          <RequestForm onSubmit={confirm} button="Confirmer mon adresse">
+            <Password />
+          </RequestForm>
         )}
         {stage === "mfa" && (
-          <>
-            <p>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
               Ajoutez SmartCampus à votre application d’authentification avec cette clé ou ouvrez
               directement l’application.
             </p>
-            <code className="secret">{setup.manualKey}</code>
-            <a href={setup.authenticatorUri}>Ouvrir l’application</a>
+            <code className="block rounded-xl bg-muted px-3 py-2 font-mono text-sm break-all">
+              {setup.manualKey}
+            </code>
+            <a
+              href={setup.authenticatorUri}
+              className="inline-block text-sm font-medium text-auth hover:text-auth-hover hover:underline"
+            >
+              Ouvrir l’application
+            </a>
             <RequestForm onSubmit={activate} button="Terminer mon inscription">
               <Field
                 label="Code à six chiffres"
@@ -212,25 +263,36 @@ export default function Registration({ initialToken }) {
                 autoComplete="one-time-code"
               />
             </RequestForm>
-          </>
+          </div>
         )}
-        {(stage === "sent" || stage === "done") && <p role="status">{message}</p>}
+        {(stage === "sent" || stage === "done") && (
+          <p
+            role="status"
+            className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
+          >
+            {message}
+          </p>
+        )}
         {stage !== "done" && (
-          <details className="recovery">
-            <summary>Recevoir un nouveau lien</summary>
-            <RequestForm
-              button="Renvoyer le lien"
-              onSubmit={async (body) => {
-                const result = await api("/inscriptions/email/renvoyer", { method: "POST", body });
-                sent(result.message);
-              }}
-            >
-              <Field label="Adresse institutionnelle" name="email" type="email" autoComplete="email" />
-              <Password />
-            </RequestForm>
+          <details className="mt-8 rounded-xl border border-border p-4">
+            <summary className="cursor-pointer text-sm font-medium text-primary">
+              Recevoir un nouveau lien
+            </summary>
+            <div className="mt-4">
+              <RequestForm
+                button="Renvoyer le lien"
+                onSubmit={async (body) => {
+                  const result = await api("/inscriptions/email/renvoyer", { method: "POST", body });
+                  sent(result.message);
+                }}
+              >
+                <Field label="Adresse institutionnelle" name="email" type="email" autoComplete="email" />
+                <Password />
+              </RequestForm>
+            </div>
           </details>
         )}
-      </section>
-    </div>
+      </div>
+    </AuthShell>
   );
 }

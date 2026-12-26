@@ -62,8 +62,8 @@ export default function AccountPanel({ me, openAdmin, onLogout }) {
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0">
-            <p className="truncate text-base font-semibold">{fullName || me.email}</p>
-            <p className="truncate text-xs text-muted-foreground">{me.email}</p>
+            <p className="m-0 truncate text-base font-semibold text-foreground">{fullName || me.email}</p>
+            <p className="m-0 truncate text-xs text-muted-foreground">{me.email}</p>
           </div>
         </div>
         <div className="px-4 pb-3">
@@ -72,12 +72,12 @@ export default function AccountPanel({ me, openAdmin, onLogout }) {
             {roles[me.role] || me.role}
           </span>
         </div>
-        <dl className="grid gap-2 px-4 pb-3 text-xs">
+        <dl className="m-0 grid gap-2 px-4 pb-3 text-xs">
           <div className="rounded-lg border bg-muted/50 px-3 py-2">
             <dt className="font-medium tracking-wider text-muted-foreground uppercase">
               Adresse institutionnelle
             </dt>
-            <dd className="mt-0.5 text-sm break-all text-foreground">{me.email}</dd>
+            <dd className="mt-0.5 mb-0 text-sm break-all text-foreground">{me.email}</dd>
           </div>
           {academic && (
             <>
@@ -85,7 +85,7 @@ export default function AccountPanel({ me, openAdmin, onLogout }) {
                 <dt className="font-medium tracking-wider text-muted-foreground uppercase">
                   {me.studentProfile ? "Filière" : "Département"}
                 </dt>
-                <dd className="mt-0.5 text-sm text-foreground">
+                <dd className="mt-0.5 mb-0 text-sm text-foreground">
                   {academic.filiere || academic.departement}
                 </dd>
               </div>
@@ -93,7 +93,7 @@ export default function AccountPanel({ me, openAdmin, onLogout }) {
                 <dt className="font-medium tracking-wider text-muted-foreground uppercase">
                   {me.studentProfile ? "CNE" : "Matricule"}
                 </dt>
-                <dd className="mt-0.5 text-sm text-foreground">
+                <dd className="mt-0.5 mb-0 text-sm text-foreground">
                   {academic.cne || academic.matricule}
                 </dd>
               </div>

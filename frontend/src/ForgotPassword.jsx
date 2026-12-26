@@ -1,5 +1,9 @@
 import { useState } from "react";
+import { KeyRound, Mail } from "lucide-react";
 import { api } from "./api";
+import AuthShell from "@/components/auth/AuthShell";
+import { AuthError, AuthField, AuthSubmit, PasswordField } from "@/components/auth/AuthFields";
+import { Button } from "@/components/ui/button";
 
 /**
  * Mot de passe oublié : sans jeton, on demande le lien par courriel ;
@@ -37,34 +41,81 @@ export default function ForgotPassword({ token, done, back }) {
   }
 
   return (
-    <section className="card login">
-      <h1>{token ? "Nouveau mot de passe" : "Mot de passe oublié"}</h1>
-      {sent ? <>
-        <p role="status">{sent}</p>
-        <p className="room-hours">Le lien est valable 30 minutes et ne sert qu’une fois. Pensez à vérifier vos courriers indésirables.</p>
-        <button className="secondary" onClick={back}>Retour à la connexion</button>
-      </> : <form onSubmit={submit} onChange={() => setError("")}>
-        {token ? <>
-          <label>Nouveau mot de passe
-            <input name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={72} autoFocus />
-          </label>
-          <label>Confirmer le mot de passe
-            <input name="confirmation" type="password" autoComplete="new-password" required minLength={8} maxLength={72} />
-          </label>
-        </> : <>
-          <p>Indiquez votre adresse institutionnelle : nous vous enverrons un lien pour choisir un nouveau mot de passe.</p>
-          <label>Adresse institutionnelle
-            <input name="email" type="email" autoComplete="username" required maxLength={255} autoFocus />
-          </label>
-        </>}
-        {error && <p className="notice error" role="alert">{error}</p>}
-        <div className="action-group">
-          <button className="primary" disabled={busy}>
-            {busy ? "En cours…" : token ? "Enregistrer le mot de passe" : "Recevoir le lien"}
-          </button>
-          <button type="button" className="secondary" disabled={busy} onClick={back}>Retour à la connexion</button>
+    <AuthShell
+      icon={token ? KeyRound : Mail}
+      title={token ? "Nouveau mot de passe" : "Mot de passe oublié"}
+      subtitle={token ? "Choisissez un nouveau mot de passe pour votre compte." : undefined}
+    >
+      {sent ? (
+        <div className="space-y-4">
+          <p
+            role="status"
+            className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
+          >
+            {sent}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Le lien est valable 30 minutes et ne sert qu’une fois. Pensez à vérifier vos courriers indésirables.
+          </p>
+          <Button type="button" variant="outline" className="h-11 w-full rounded-xl" onClick={back}>
+            Retour à la connexion
+          </Button>
         </div>
-      </form>}
-    </section>
+      ) : (
+        <form onSubmit={submit} onChange={() => setError("")} className="space-y-5">
+          {token ? (
+            <>
+              <PasswordField
+                label="Nouveau mot de passe"
+                name="password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={72}
+                autoFocus
+              />
+              <PasswordField
+                label="Confirmer le mot de passe"
+                name="confirmation"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={72}
+              />
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                Indiquez votre adresse institutionnelle : nous vous enverrons un lien pour choisir un nouveau mot de passe.
+              </p>
+              <AuthField
+                label="Adresse institutionnelle"
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                maxLength={255}
+                autoFocus
+              />
+            </>
+          )}
+          {error && <AuthError>{error}</AuthError>}
+          <div className="space-y-2">
+            <AuthSubmit busy={busy} busyText="En cours…">
+              {token ? "Enregistrer le mot de passe" : "Recevoir le lien"}
+            </AuthSubmit>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full rounded-xl"
+              disabled={busy}
+              onClick={back}
+            >
+              Retour à la connexion
+            </Button>
+          </div>
+        </form>
+      )}
+    </AuthShell>
   );
 }

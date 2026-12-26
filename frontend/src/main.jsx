@@ -208,7 +208,7 @@ function App() {
               </a>
             </nav>
           </header>
-          <main className="flex-1">
+          <main className="m-0 w-full max-w-none flex-1 p-0">
             {passwordReset ? <ForgotPassword key={emailToken} token={emailToken}
                 back={() => { setEmailToken(""); go("/connexion"); }}
                 done={(reason) => { setEmailToken(""); setMessage(reason); go("/connexion", true); }} />
