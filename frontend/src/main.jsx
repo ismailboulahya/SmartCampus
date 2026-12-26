@@ -10,8 +10,10 @@ import MyIncidents from "./MyIncidents";
 import LostFound from "./LostFound";
 import TechnicianInterventions from "./TechnicianInterventions";
 import Home from "./Home";
-import AccountDialog from "./AccountDialog";
 import ForgotPassword from "./ForgotPassword";
+import AppShell from "@/components/layout/AppShell";
+import NavigationProgress from "@/components/NavigationProgress";
+import { isAdminRole, isPrivatePath, pagesFor } from "@/lib/navigation";
 import "@fontsource-variable/inter";
 import "./index.css";
 
@@ -21,34 +23,12 @@ function readConfirmationToken() {
   return token;
 }
 
-function isAdmin(role) {
-  return role === "ADMIN" || role === "SUPERADMIN";
-}
-
 // Menu de chaque profil : adresse de la page → libellé (dans l'ordre d'affichage).
-const userPages = {
-  "/accueil": "Accueil", "/salles": "Salles", "/mes-reservations": "Mes réservations", "/signalements": "Signalements",
-  "/objets": "Objets perdus",
-};
-const adminPages = {
-  "/accueil": "Accueil", "/salles": "Salles", "/admin/reservations": "Réservations",
-  "/admin/incidents": "Incidents", "/admin/objets": "Objets", "/admin/inscriptions": "Inscriptions", "/admin/comptes": "Comptes",
-};
-// SC-50 : le technicien voit ses interventions et consulte les salles, sans réserver.
-const technicianPages = { "/accueil": "Accueil", "/interventions": "Mes interventions", "/salles": "Salles" };
 const adminTabs = {
   "/admin/inscriptions": "review", "/admin/comptes": "users", "/admin/reservations": "reservations",
   "/admin/incidents": "incidents", "/admin/objets": "objets",
 };
 const adminTabPaths = Object.fromEntries(Object.entries(adminTabs).map(([href, tab]) => [tab, href]));
-
-function pagesFor(role) {
-  return isAdmin(role) ? adminPages : role === "TECHNICIAN" ? technicianPages : userPages;
-}
-
-function isPrivatePath(path) {
-  return path in userPages || path in adminPages || path in technicianPages || path === "/admin";
-}
 
 // La session survit à un rafraîchissement mais pas à la fermeture de l'onglet (sessionStorage).
 const SESSION_KEY = "smartcampus.session";
@@ -73,11 +53,10 @@ function App() {
   const [path, setPath] = useState(location.pathname);
   const [session, setSession] = useState(readStoredSession);
   const [message, setMessage] = useState("");
-  const [accountOpen, setAccountOpen] = useState(false);
   const [emailToken, setEmailToken] = useState(readConfirmationToken);
   const [pending, setPending] = useState({ reservations: 0, inscriptions: 0, incidents: 0, objets: 0 });
   const role = session?.me.role;
-  const canManage = isAdmin(role);
+  const canManage = isAdminRole(role);
   const pages = session ? pagesFor(role) : {};
   const passwordReset = !session && path === "/mot-de-passe";
   const registration = !session && !isPrivatePath(path) && !["/connexion", "/mot-de-passe"].includes(path);
@@ -86,16 +65,12 @@ function App() {
     if (location.pathname !== next) {
       history[replace ? "replaceState" : "pushState"](null, "", next);
     }
-    setAccountOpen(false);
     setPath(next);
     window.scrollTo(0, 0);
   }, []);
 
   useEffect(() => {
-    const onBack = () => {
-      setAccountOpen(false);
-      setPath(location.pathname);
-    };
+    const onBack = () => setPath(location.pathname);
     const onLink = () => setEmailToken(readConfirmationToken());
     window.addEventListener("popstate", onBack);
     window.addEventListener("hashchange", onLink);
@@ -203,52 +178,49 @@ function App() {
 
   return (
     <>
-      <header className="top">
-        <div className="top-inner">
-          <a className="brand" href={session ? "/accueil" : "/"}
-            onClick={session ? event => follow(event, "/accueil") : undefined}>
-            <span className="mark" aria-hidden="true">S</span>SmartCampus
-          </a>
-          <nav aria-label="Navigation principale">
-            {session ? <>
-              <div className="main-links">
-                {Object.entries(pages).map(([href, label]) => <a key={href} href={href}
-                  onClick={event => follow(event, href)} aria-current={path === href ? "page" : undefined}>
-                  {label}
-                  {badges[href] > 0 && <span className="nav-badge" aria-label={badges[href] + " en attente"}>
-                    {badges[href]}</span>}
-                </a>)}
-              </div>
-              <div className="session-tools">
-                <button className="account-icon labelled" title="Mon compte" aria-label="Mon compte" aria-haspopup="dialog"
-                  onClick={() => setAccountOpen(true)}>
-                  <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
-                  <span>Mon compte</span>
-                </button>
-                <button className="account-icon labelled" title="Se déconnecter" aria-label="Se déconnecter" onClick={logout}>
-                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H5v16h5m-1-8h12m-5-5 5 5-5 5"/></svg>
-                  <span>Déconnexion</span>
-                </button>
-              </div>
-            </> : <>
-              <a href="/inscription" aria-current={registration ? "page" : undefined}>Inscription</a>
-              <a href="/connexion" aria-current={!registration ? "page" : undefined}>Connexion</a>
-            </>}
-          </nav>
+      <NavigationProgress path={path} />
+      {session ? (
+        <AppShell session={session} path={path} pages={pages} badges={badges}
+          onNavigate={go} onLogout={logout}>
+          {page()}
+        </AppShell>
+      ) : (
+        <div className="flex min-h-dvh flex-col bg-background">
+          <header className="relative z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border bg-background px-4 lg:px-8">
+            <a className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-foreground"
+              href="/">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground"
+                aria-hidden="true">S</span>
+              SmartCampus
+            </a>
+            <nav aria-label="Navigation principale" className="flex items-center gap-1">
+              <a href="/inscription" aria-current={registration ? "page" : undefined}
+                className={"rounded-lg px-3 py-2 text-sm font-medium " + (registration
+                  ? "bg-blue-600/10 text-blue-700 dark:text-blue-400"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                Inscription
+              </a>
+              <a href="/connexion" aria-current={!registration ? "page" : undefined}
+                className={"rounded-lg px-3 py-2 text-sm font-medium " + (!registration
+                  ? "bg-blue-600/10 text-blue-700 dark:text-blue-400"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                Connexion
+              </a>
+            </nav>
+          </header>
+          <main className="flex-1">
+            {passwordReset ? <ForgotPassword key={emailToken} token={emailToken}
+                back={() => { setEmailToken(""); go("/connexion"); }}
+                done={(reason) => { setEmailToken(""); setMessage(reason); go("/connexion", true); }} />
+              : registration ? <Registration key={emailToken} initialToken={emailToken} /> : (
+                <>
+                  {message && <p className="mx-auto mt-6 max-w-md rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-sm" role="status">{message}</p>}
+                  <Login onLogin={enter} onForgot={() => { setMessage(""); go("/mot-de-passe"); }} />
+                </>
+              )}
+          </main>
         </div>
-      </header>
-      <main>
-        {session ? page()
-          : passwordReset ? <ForgotPassword key={emailToken} token={emailToken}
-              back={() => { setEmailToken(""); go("/connexion"); }}
-              done={(reason) => { setEmailToken(""); setMessage(reason); go("/connexion", true); }} />
-          : registration ? <Registration key={emailToken} initialToken={emailToken} /> : <>
-            {message && <p className="session-msg" role="status">{message}</p>}
-            <Login onLogin={enter} onForgot={() => { setMessage(""); go("/mot-de-passe"); }} />
-          </>}
-      </main>
-      {session && accountOpen && <AccountDialog me={session.me} close={() => setAccountOpen(false)}
-        openAdmin={canManage ? () => go("/admin/comptes") : undefined} />}
+      )}
     </>
   );
 }
