@@ -1,0 +1,218 @@
+@layer theme, base, legacy, components, utilities;
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./style.css" layer(legacy);
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.5rem;
+
+  /* Light tokens (FRONTEND.md §3.1), HSL channels */
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96.1%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 210 40% 96.1%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 221.2 83.2% 53.3%;
+
+  /* Status tones, light */
+  --status-success-bg: 152 81% 96%;
+  --status-success-fg: 152 76% 30%;
+  --status-success-bar: 160 84% 39%;
+  --status-warning-bg: 48 96% 89%;
+  --status-warning-fg: 32 95% 30%;
+  --status-warning-bar: 38 92% 50%;
+  --status-info-bg: 214 95% 93%;
+  --status-info-fg: 224 76% 40%;
+  --status-info-bar: 217 91% 60%;
+  --status-danger-bg: 0 93% 94%;
+  --status-danger-fg: 0 74% 42%;
+  --status-danger-bar: 0 84% 60%;
+  --status-neutral-bg: 210 40% 96%;
+  --status-neutral-fg: 215 19% 35%;
+  --status-neutral-bar: 215 16% 47%;
+  --status-orange-bg: 33 100% 96%;
+  --status-orange-fg: 21 90% 48%;
+  --status-orange-bar: 25 95% 53%;
+}
+
+.dark {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: 222.2 84% 4.9%;
+  --card-foreground: 210 40% 98%;
+  --popover: 222.2 84% 4.9%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 217.2 91.2% 59.8%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 217.2 32.6% 17.5%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 17.5%;
+  --input: 217.2 32.6% 17.5%;
+  --ring: 224.3 76.3% 48%;
+
+  /* Status tones, dark */
+  --status-success-bg: 160 84% 12%;
+  --status-success-fg: 152 76% 72%;
+  --status-success-bar: 160 84% 45%;
+  --status-warning-bg: 32 95% 15%;
+  --status-warning-fg: 48 96% 76%;
+  --status-warning-bar: 38 92% 55%;
+  --status-info-bg: 224 76% 16%;
+  --status-info-fg: 214 95% 80%;
+  --status-info-bar: 217 91% 65%;
+  --status-danger-bg: 0 74% 15%;
+  --status-danger-fg: 0 93% 80%;
+  --status-danger-bar: 0 84% 62%;
+  --status-neutral-bg: 217 33% 17%;
+  --status-neutral-fg: 215 20% 78%;
+  --status-neutral-bar: 215 20% 60%;
+  --status-orange-bg: 21 90% 15%;
+  --status-orange-fg: 33 100% 80%;
+  --status-orange-bar: 25 95% 58%;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  /* Brand palette */
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #172554;
+
+  /* Auth blue */
+  --color-auth: #0f62fe;
+  --color-auth-hover: #0353e9;
+
+  /* Status tones */
+  --color-status-success-bg: hsl(var(--status-success-bg));
+  --color-status-success-fg: hsl(var(--status-success-fg));
+  --color-status-success-bar: hsl(var(--status-success-bar));
+  --color-status-warning-bg: hsl(var(--status-warning-bg));
+  --color-status-warning-fg: hsl(var(--status-warning-fg));
+  --color-status-warning-bar: hsl(var(--status-warning-bar));
+  --color-status-info-bg: hsl(var(--status-info-bg));
+  --color-status-info-fg: hsl(var(--status-info-fg));
+  --color-status-info-bar: hsl(var(--status-info-bar));
+  --color-status-danger-bg: hsl(var(--status-danger-bg));
+  --color-status-danger-fg: hsl(var(--status-danger-fg));
+  --color-status-danger-bar: hsl(var(--status-danger-bar));
+  --color-status-neutral-bg: hsl(var(--status-neutral-bg));
+  --color-status-neutral-fg: hsl(var(--status-neutral-fg));
+  --color-status-neutral-bar: hsl(var(--status-neutral-bar));
+  --color-status-orange-bg: hsl(var(--status-orange-bg));
+  --color-status-orange-fg: hsl(var(--status-orange-fg));
+  --color-status-orange-bar: hsl(var(--status-orange-bar));
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    font-family: var(--font-sans);
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+@layer components {
+  /* Réinitialise le raccourci `font` hérité de style.css (legacy) sans casser les pages non migrées. */
+  html {
+    font-family: var(--font-sans);
+  }
+}
+
+/* Auth background motion (FRONTEND.md §3.1) */
+@keyframes auth-glow {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+@keyframes auth-grid {
+  from { background-position: 0 0; }
+  to { background-position: 80px 80px; }
+}
+.auth-bg {
+  background-color: #ffffff;
+}
+.dark .auth-bg {
+  background-color: hsl(222.2 84% 4.9%);
+}
+.auth-glow {
+  animation: auth-glow 6s ease-in-out infinite;
+}
+.auth-grid {
+  background-image:
+    repeating-linear-gradient(to right, rgba(15, 98, 254, 0.05) 0, rgba(15, 98, 254, 0.05) 1px, transparent 1px, transparent 80px),
+    repeating-linear-gradient(to bottom, rgba(15, 98, 254, 0.05) 0, rgba(15, 98, 254, 0.05) 1px, transparent 1px, transparent 80px);
+  background-size: 80px 80px;
+  animation: auth-grid 12s linear infinite;
+}
+.dark .auth-grid {
+  background-image:
+    repeating-linear-gradient(to right, rgba(59, 130, 246, 0.12) 0, rgba(59, 130, 246, 0.12) 1px, transparent 1px, transparent 80px),
+    repeating-linear-gradient(to bottom, rgba(59, 130, 246, 0.12) 0, rgba(59, 130, 246, 0.12) 1px, transparent 1px, transparent 80px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-glow,
+  .auth-grid {
+    animation: none;
+  }
+}

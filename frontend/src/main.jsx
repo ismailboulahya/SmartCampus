@@ -12,7 +12,8 @@ import TechnicianInterventions from "./TechnicianInterventions";
 import Home from "./Home";
 import AccountDialog from "./AccountDialog";
 import ForgotPassword from "./ForgotPassword";
-import "./style.css";
+import "@fontsource-variable/inter";
+import "./index.css";
 
 function readConfirmationToken() {
   const token = window.location.hash.slice(1);

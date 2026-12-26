@@ -4,8 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="theme-color" content="#164e43" />
+    <meta name="theme-color" content="#2563eb" />
     <title>SmartCampus</title>
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem("smartcampus-theme") === "dark") {
+            document.documentElement.classList.add("dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
