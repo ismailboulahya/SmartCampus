@@ -8,21 +8,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { navFor } from "@/lib/navigation";
 import SidebarNav, { BrandRow } from "@/components/layout/Sidebar";
 import AccountPanel from "@/components/layout/AccountPanel";
-
-const COLLAPSE_KEY = "smartcampus-sidebar-collapsed";
-
-function readCollapsed() {
-  try {
-    return localStorage.getItem(COLLAPSE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
 
 function BottomTab({ item, active, count, onSelect }) {
   const Icon = item.icon;
@@ -53,11 +42,10 @@ function BottomTab({ item, active, count, onSelect }) {
 }
 
 /**
- * Coque applicative : barre latérale 256/64px, header 64px, barre d'onglets
+ * Coque applicative : barre latérale fixe 256px, header 64px, barre d'onglets
  * mobile 64px et tiroir latéral sous 1024px (FRONTEND.md §4, §5, §6, §9).
  */
 export default function AppShell({ session, path, pages, badges = {}, onNavigate, onLogout, children }) {
-  const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const mainRef = useRef(null);
@@ -66,14 +54,6 @@ export default function AppShell({ session, path, pages, badges = {}, onNavigate
   const primary = wide ? items.slice(0, 4) : items;
   const extra = wide ? items.slice(4) : [];
   const extraCount = extra.reduce((total, item) => total + (badges[item.path] || 0), 0);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0");
-    } catch {
-      // Stockage indisponible : l'état reste en mémoire.
-    }
-  }, [collapsed]);
 
   // Seul <main> défile : on revient en haut à chaque changement de route.
   useEffect(() => {
@@ -87,25 +67,11 @@ export default function AppShell({ session, path, pages, badges = {}, onNavigate
   };
 
   return (
-    <TooltipProvider delayDuration={0}>
       <div className="flex h-dvh overflow-hidden bg-background">
-        <aside
-          className={cn(
-            "hidden shrink-0 flex-col border-r border-border bg-background transition-[width] duration-300 lg:flex",
-            collapsed ? "w-16" : "w-64",
-          )}
-        >
-          <BrandRow collapsed={collapsed} onCollapse={() => setCollapsed((value) => !value)} />
-          <SidebarNav
-            items={items}
-            path={path}
-            badges={badges}
-            collapsed={collapsed}
-            onSelect={select}
-          />
-          {!collapsed && (
-            <div className="border-t border-border p-4 text-xs text-muted-foreground">SmartCampus</div>
-          )}
+        <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-background lg:flex">
+          <BrandRow />
+          <SidebarNav items={items} path={path} badges={badges} onSelect={select} />
+          <div className="border-t border-border p-4 text-xs text-muted-foreground">SmartCampus</div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -229,6 +195,5 @@ export default function AppShell({ session, path, pages, badges = {}, onNavigate
           </SheetContent>
         </Sheet>
       </div>
-    </TooltipProvider>
   );
 }
