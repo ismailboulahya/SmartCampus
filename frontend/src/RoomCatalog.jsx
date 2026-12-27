@@ -159,7 +159,7 @@ export default function RoomCatalog({ token, endSession, canManage, teacher, sho
       <SelectField value={filters.equipement} onChange={(value) => setFilters({ ...filters, equipement: value })}
         options={Object.entries(equipment)} placeholder="Tous les équipements" />
     </Field>
-    <Button type="submit" className="min-h-10 lg:col-span-6 lg:w-fit">
+    <Button type="button" className="min-h-10 lg:col-span-6 lg:w-fit" onClick={() => runSearch(filters)}>
       <Search className="size-4" aria-hidden="true" />Rechercher
     </Button>
   </div>;

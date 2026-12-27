@@ -132,7 +132,9 @@ export default function RoomBlocks({ roomId, token, endSession, onChange }) {
         variant="destructive"
         busy={busy}
         onConfirm={() => save(confirmId)}
-      />
+      >
+        {error && <ErrorState compact message={error} />}
+      </ConfirmDialog>
     </Card>
   );
 }

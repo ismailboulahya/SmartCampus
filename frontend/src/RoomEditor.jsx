@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "./api";
 import { equipment } from "./roomEquipment";
 import { toast } from "sonner";
-import { Building2, DoorOpen, Loader2, Save, Trash2 } from "lucide-react";
+import { Building2, DoorOpen, Loader2, Save } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import ErrorState from "@/components/ErrorState";

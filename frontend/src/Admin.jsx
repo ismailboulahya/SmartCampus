@@ -5,7 +5,7 @@ import AdminReservations from "./AdminReservations";
 import AdminLostFound from "./AdminLostFound";
 import AdminIncidents from "./AdminIncidents";
 import { toast } from "sonner";
-import { ClipboardCheck, Loader2, RefreshCw, Users, UserX } from "lucide-react";
+import { ClipboardCheck, RefreshCw, Users } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import FilterBar from "@/components/FilterBar";
 import FilterChips from "@/components/FilterChips";
@@ -125,7 +125,8 @@ export default function Dashboard({ session, endSession, tab }) {
       <SelectField value={filters.status} onChange={(value) => setFilters({ ...filters, status: value })}
         placeholder="Tous les statuts" options={Object.entries(statuses)} />
     </Field>
-    <Button type="submit" variant="outline" className="min-h-10 lg:w-fit">Filtrer</Button>
+    <Button type="button" variant="outline" className="min-h-10 lg:w-fit"
+      onClick={() => applyFilters(filters)}>Filtrer</Button>
   </div>;
 
   function applyFilters(next) {

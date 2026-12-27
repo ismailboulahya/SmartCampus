@@ -200,6 +200,7 @@ export default function MyReservations({ token, endSession, close }) {
         <span className="flex items-center gap-2 font-medium"><CalendarX2 className="size-4 text-muted-foreground" aria-hidden="true" />{confirm.row.salle}</span>
         <span className="mt-1 block text-muted-foreground">{periodLabel(confirm.row.debut, confirm.row.fin)}</span>
       </div>}
+      {error && <ErrorState compact message={error} />}
     </ConfirmDialog>
   </div>;
 }

@@ -1,8 +1,7 @@
-@layer theme, base, legacy, components, utilities;
+@layer theme, base, components, utilities;
 
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "./style.css" layer(legacy);
 
 @custom-variant dark (&:is(.dark *));
 
@@ -170,12 +169,10 @@
     @apply bg-background text-foreground font-sans antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
-}
-
-@layer components {
-  /* Réinitialise le raccourci `font` hérité de style.css (legacy) sans casser les pages non migrées. */
-  html {
-    font-family: var(--font-sans);
+  /* Les listes Radix ouvertes depuis un Dialog (filtres mobiles) restent cliquables. */
+  [data-slot="select-content"],
+  [data-slot="dropdown-menu-content"] {
+    pointer-events: auto;
   }
 }
 

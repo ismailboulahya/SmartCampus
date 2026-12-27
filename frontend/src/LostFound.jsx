@@ -15,7 +15,6 @@ import {
   PackageSearch,
   Send,
   Trash2,
-  TriangleAlert,
   X,
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
@@ -202,7 +201,7 @@ function Search({ token, fail, setError, revision, onChange }) {
       <Input type="date" className="h-10" value={filters.au} max={campusToday()}
         onChange={e => setFilters({ ...filters, au: e.target.value })} />
     </Field>
-    <Button type="submit" className="min-h-10 lg:col-span-6 lg:w-fit">
+    <Button type="button" className="min-h-10 lg:col-span-6 lg:w-fit" onClick={() => applyFilters(filters)}>
       <PackageSearch className="size-4" aria-hidden="true" />Rechercher
     </Button>
   </div>;
