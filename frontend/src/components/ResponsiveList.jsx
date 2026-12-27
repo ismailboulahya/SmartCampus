@@ -17,7 +17,7 @@ export default function ResponsiveList({
   className,
 }) {
   return (
-    <div className={className}>
+    <div className={cn("min-w-0", className)}>
       <div className="hidden overflow-x-auto rounded-lg border bg-card shadow-sm lg:block">
         <table className="w-full text-sm">
           <thead>

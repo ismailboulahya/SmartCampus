@@ -63,9 +63,10 @@ export default function LostFound({ token, endSession }) {
   return <div className="grid gap-5">
     <PageHeader title="Objets perdus et trouvés"
       subtitle="Vous avez perdu quelque chose ? Cherchez parmi les objets trouvés ou publiez une annonce. Vous avez trouvé un objet ? Déclarez-le, puis déposez-le au bureau de l’administration. Vos coordonnées ne sont jamais affichées." />
-    <Tabs value={tab} onValueChange={show}>
-      <TabsList aria-label="Objets perdus et trouvés" className="h-auto w-full max-w-full justify-start overflow-x-auto sm:w-fit">
-        {tabs.map(([key, label]) => <TabsTrigger key={key} value={key} className="min-h-9 shrink-0 px-3 text-sm">
+    <Tabs value={tab} onValueChange={show} className="min-w-0">
+      <TabsList aria-label="Objets perdus et trouvés"
+        className="grid h-auto w-full min-w-0 grid-cols-2 gap-1 sm:inline-flex sm:w-fit sm:grid-cols-none">
+        {tabs.map(([key, label]) => <TabsTrigger key={key} value={key} className="min-h-10 px-3 text-sm">
           {label}
         </TabsTrigger>)}
       </TabsList>

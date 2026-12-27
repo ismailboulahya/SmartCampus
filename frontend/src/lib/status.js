@@ -1,7 +1,7 @@
 /**
  * Carte unique des statuts SmartCampus (FRONTEND.md §3.1).
  * Chaque valeur vient de reservationStatus.js, incidentLabels.js, lostLabels.js
- * et des classes .status de style.css : réservations, comptes, incidents,
+ * et des anciennes classes .status : réservations, comptes, incidents,
  * priorités, objets et demandes de restitution.
  *
  * Chaque ton fournit : pastille (dot), texte, barre gauche 4px et pastille teintée,

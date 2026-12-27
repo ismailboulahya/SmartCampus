@@ -179,7 +179,7 @@ export default function AdminIncidents({ token, endSession }) {
         { key: "decision", label: "Décision", className: "text-right" },
       ]}
       renderCells={(row) => [
-        <div key="r"><span className="font-mono font-semibold text-brand-700 dark:text-brand-400">{row.reference}</span>
+        <div key="r"><span className="font-mono font-semibold whitespace-nowrap text-brand-700 dark:text-brand-400">{row.reference}</span>
           <span className="block text-xs text-muted-foreground">{campusDateTime(row.dateDeclaration)}</span></div>,
         <div key="s"><strong className="font-semibold">{row.salle}</strong>{row.batiment && <span className="text-muted-foreground"> · {row.batiment}</span>}</div>,
         <div key="p" className="max-w-xs">
