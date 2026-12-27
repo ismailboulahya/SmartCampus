@@ -3,29 +3,27 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 const accents = {
-  primary: "border-l-brand-600",
-  success: "border-l-status-success-bar",
-  warning: "border-l-status-warning-bar",
-  info: "border-l-status-info-bar",
-  danger: "border-l-status-danger-bar",
-  neutral: "border-l-border",
+  primary: { bar: "border-l-brand-600", icon: "text-brand-600" },
+  success: { bar: "border-l-status-success-bar", icon: "text-status-success-fg" },
+  warning: { bar: "border-l-status-warning-bar", icon: "text-status-warning-fg" },
+  info: { bar: "border-l-status-info-bar", icon: "text-status-info-fg" },
+  danger: { bar: "border-l-status-danger-bar", icon: "text-status-danger-fg" },
+  neutral: { bar: "border-l-border", icon: "text-muted-foreground" },
 };
 
 /**
- * Carte statistique : bord gauche 4px, libellé en phrase, valeur 24px.
- * À zéro, la carte reste neutre : la couleur n'apparaît que s'il y a une action à faire.
+ * Carte statistique : bord gauche 4px et icône colorés, libellé en phrase, valeur 24px.
  * Avec `href` ou `onClick`, toute la carte est cliquable.
  * `hint` : ligne courte sous la valeur (ex. « Rien à traiter »).
  */
 export default function StatCard({ label, value, icon: Icon, accent = "primary", hint, href, onClick, className }) {
   const clickable = Boolean(href || onClick);
-  const neutral = value === 0 || value === "—";
-  const tone = neutral ? accents.neutral : accents[accent] || accents.primary;
+  const tone = accents[accent] || accents.primary;
   const content = (
     <>
       <div className="flex min-h-10 items-start justify-between gap-2">
         <span className="text-xs leading-5 font-medium text-muted-foreground">{label}</span>
-        {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+        {Icon && <Icon className={cn("size-4 shrink-0", tone.icon)} aria-hidden="true" />}
       </div>
       <div className="mt-1 flex items-center justify-between gap-2">
         <span className="text-2xl font-bold tracking-tight">{value}</span>
@@ -42,7 +40,7 @@ export default function StatCard({ label, value, icon: Icon, accent = "primary",
 
   if (!clickable) {
     return (
-      <Card className={cn("gap-0 rounded-lg border border-border border-l-4 p-4 shadow-sm", tone, className)}>
+      <Card className={cn("gap-0 rounded-lg border border-border border-l-4 p-4 shadow-sm", tone.bar, className)}>
         {content}
       </Card>
     );
@@ -59,7 +57,7 @@ export default function StatCard({ label, value, icon: Icon, accent = "primary",
     <Card
       className={cn(
         "gap-0 rounded-lg border border-border border-l-4 p-0 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-ring",
-        tone,
+        tone.bar,
         className,
       )}
     >

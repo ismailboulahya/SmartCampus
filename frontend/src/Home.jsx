@@ -155,7 +155,7 @@ function MemberHome({ session, go, endSession }) {
 
   return <>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      {stats.map(([label, value, Icon, accent]) => <StatCard key={label} label={label} accent={accent} icon={Icon}
+      {stats.map(([label, value, Icon, accent]) => <StatCard key={label} label={label} accent={error ? "neutral" : accent} icon={Icon}
         value={error ? "—" : value === null ? <Skeleton className="h-7 w-12" aria-hidden="true" /> : value} />)}
     </div>
     {error && <ErrorState message={error} onRetry={retry} />}
@@ -324,7 +324,7 @@ function AdminHome({ session, go, endSession }) {
     ["Inscriptions à valider", data?.registrations.length, "Rien à traiter", "/admin/inscriptions", ClipboardCheck, "info"],
     ["Incidents à traiter", data ? data.incidents.filter(i => !i.technicien).length : undefined, "Rien à traiter", "/admin/incidents", Wrench, "danger"],
     ["Restitutions", data?.claims.length, "Rien à traiter", "/admin/objets", PackageSearch, "warning"],
-    ["Aujourd'hui", data ? todayBookings.length : undefined, "Aucune réservation", "/admin/reservations", CalendarClock, "neutral"],
+    ["Aujourd'hui", data ? todayBookings.length : undefined, "Aucune réservation", "/admin/reservations", CalendarClock, "success"],
   ];
 
   return <>
@@ -437,7 +437,7 @@ function TechnicianHome({ session, go, endSession }) {
   return <>
     {error && <ErrorState message={error} onRetry={retry} />}
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      {stats.map(([label, value, accent]) => <StatCard key={label} label={label} accent={accent} icon={Wrench}
+      {stats.map(([label, value, accent]) => <StatCard key={label} label={label} accent={error ? "neutral" : accent} icon={Wrench}
         value={error ? "—" : value === null ? <Skeleton className="h-7 w-12" aria-hidden="true" /> : value} />)}
     </div>
     <div className="grid gap-4 lg:grid-cols-2">
