@@ -27,8 +27,13 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-const spaces = { STUDENT: "Espace étudiant", TEACHER: "Espace enseignant", ADMIN: "Espace administrateur",
-  SUPERADMIN: "Espace super administrateur", TECHNICIAN: "Espace technicien" };
+/** Date du jour en français, heure du campus : « Samedi 27 décembre 2026 ». */
+function campusDateLabel() {
+  const text = new Date().toLocaleDateString("fr-FR", {
+    timeZone: "Africa/Casablanca", weekday: "long", day: "numeric", month: "long", year: "numeric",
+  });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 function hours(minutes) {
   const h = Math.floor(minutes / 60);
@@ -360,8 +365,11 @@ function TechnicianHome({ session, go, endSession }) {
 export default function Home({ session, go, endSession }) {
   const { me } = session;
   const admin = me.role === "ADMIN" || me.role === "SUPERADMIN";
+  // Le compte super administrateur utilise « Super » comme prénom d'attente : « Bonjour » seul.
+  const rawFirstName = (me.firstName || "").trim();
+  const firstName = me.role === "SUPERADMIN" || rawFirstName.toLowerCase() === "super" ? "" : rawFirstName;
   return <div className="grid gap-5">
-    <PageHeader title={"Bonjour" + (me.firstName ? " " + me.firstName : "")} subtitle={<span className="uppercase tracking-wider">{spaces[me.role]}</span>} />
+    <PageHeader title={"Bonjour" + (firstName ? " " + firstName : "")} subtitle={campusDateLabel()} />
     {admin ? <AdminHome session={session} go={go} endSession={endSession} />
       : me.role === "TECHNICIAN" ? <TechnicianHome session={session} go={go} endSession={endSession} />
       : <MemberHome session={session} go={go} endSession={endSession} />}
