@@ -141,19 +141,21 @@ export default function Dashboard({ session, endSession, tab }) {
   return (
     <div className="grid gap-5">
       <PageHeader title={review ? "Inscriptions à traiter" : "Comptes utilisateurs"} subtitle="Administration" />
-      {isRoot && <CreateAdministrator token={session.token} endSession={endSession}
-        onCreated={() => setRevision((value) => value + 1)} />}
-      {tab === "users" && <CreateAdministrator token={session.token} endSession={endSession}
-        path="/admin/techniciens" title="Créer un technicien"
-        onCreated={() => setRevision((value) => value + 1)} />}
 
       <div className="grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="m-0 text-lg font-semibold">{review ? "Dossiers complets" : "Utilisateurs"}</h2>
-          <Button variant="outline" size="sm" className="min-h-10" disabled={saving}
-            onClick={() => { setDecision(null); setRevision((n) => n + 1); }}>
-            <RefreshCw className="size-4" aria-hidden="true" />Actualiser
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" className="min-h-10" disabled={saving}
+              onClick={() => { setDecision(null); setRevision((n) => n + 1); }}>
+              <RefreshCw className="size-4" aria-hidden="true" />Actualiser
+            </Button>
+            {isRoot && <CreateAdministrator token={session.token} endSession={endSession}
+              onCreated={() => setRevision((value) => value + 1)} />}
+            {tab === "users" && <CreateAdministrator token={session.token} endSession={endSession}
+              path="/admin/techniciens" title="Créer un technicien"
+              onCreated={() => setRevision((value) => value + 1)} />}
+          </div>
         </div>
         {!review && <form onSubmit={(event) => { event.preventDefault(); applyFilters(filters); }} className="grid gap-3">
           <FilterBar activeCount={chips.length} onClear={() => { setFilters(emptyFilters); applyFilters(emptyFilters); }}
