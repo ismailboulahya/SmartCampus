@@ -15,7 +15,7 @@
   --card-foreground: 222.2 84% 4.9%;
   --popover: 0 0% 100%;
   --popover-foreground: 222.2 84% 4.9%;
-  --primary: 221.2 83.2% 53.3%;
+  --primary: 136 61% 30%;
   --primary-foreground: 210 40% 98%;
   --secondary: 210 40% 96.1%;
   --secondary-foreground: 222.2 47.4% 11.2%;
@@ -27,7 +27,7 @@
   --destructive-foreground: 210 40% 98%;
   --border: 214.3 31.8% 91.4%;
   --input: 214.3 31.8% 91.4%;
-  --ring: 221.2 83.2% 53.3%;
+  --ring: 136 61% 30%;
 
   /* Status tones, light */
   --status-success-bg: 152 81% 96%;
@@ -57,7 +57,7 @@
   --card-foreground: 210 40% 98%;
   --popover: 222.2 84% 4.9%;
   --popover-foreground: 210 40% 98%;
-  --primary: 217.2 91.2% 59.8%;
+  --primary: 142 55% 52%;
   --primary-foreground: 222.2 47.4% 11.2%;
   --secondary: 217.2 32.6% 17.5%;
   --secondary-foreground: 210 40% 98%;
@@ -69,7 +69,7 @@
   --destructive-foreground: 210 40% 98%;
   --border: 217.2 32.6% 17.5%;
   --input: 217.2 32.6% 17.5%;
-  --ring: 224.3 76.3% 48%;
+  --ring: 142 55% 52%;
 
   /* Status tones, dark */
   --status-success-bg: 160 84% 12%;
@@ -115,22 +115,22 @@
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
 
-  /* Brand palette */
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-200: #bfdbfe;
-  --color-brand-300: #93c5fd;
-  --color-brand-400: #60a5fa;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
-  --color-brand-800: #1e40af;
-  --color-brand-900: #1e3a8a;
-  --color-brand-950: #172554;
+  /* Brand palette (vert forêt) */
+  --color-brand-50: #f0f9f0;
+  --color-brand-100: #dcf2de;
+  --color-brand-200: #b9e5bf;
+  --color-brand-300: #8dd199;
+  --color-brand-400: #59b66d;
+  --color-brand-500: #2f9a4b;
+  --color-brand-600: #1e7b37;
+  --color-brand-700: #1a6330;
+  --color-brand-800: #175029;
+  --color-brand-900: #144022;
+  --color-brand-950: #0a2412;
 
-  /* Auth blue */
-  --color-auth: #0f62fe;
-  --color-auth-hover: #0353e9;
+  /* Auth forest green */
+  --color-auth: #1e7b37;
+  --color-auth-hover: #16602b;
 
   /* Status tones */
   --color-status-success-bg: hsl(var(--status-success-bg));
@@ -193,28 +193,28 @@
 }
 .auth-glow {
   background:
-    radial-gradient(40% 40% at 15% 85%, rgba(15, 98, 254, 0.06) 0%, transparent 70%),
-    radial-gradient(40% 40% at 80% 15%, rgba(15, 98, 254, 0.06) 0%, transparent 70%),
-    radial-gradient(40% 40% at 50% 50%, rgba(3, 83, 233, 0.04) 0%, transparent 70%);
+    radial-gradient(40% 40% at 15% 85%, rgba(30, 123, 55, 0.06) 0%, transparent 70%),
+    radial-gradient(40% 40% at 80% 15%, rgba(30, 123, 55, 0.06) 0%, transparent 70%),
+    radial-gradient(40% 40% at 50% 50%, rgba(22, 96, 43, 0.04) 0%, transparent 70%);
   animation: auth-glow 6s ease-in-out infinite;
 }
 .dark .auth-glow {
   background:
-    radial-gradient(40% 40% at 15% 85%, rgba(59, 130, 246, 0.07) 0%, transparent 70%),
-    radial-gradient(40% 40% at 80% 15%, rgba(59, 130, 246, 0.05) 0%, transparent 70%),
-    radial-gradient(40% 40% at 50% 50%, rgba(59, 130, 246, 0.03) 0%, transparent 70%);
+    radial-gradient(40% 40% at 15% 85%, rgba(74, 222, 128, 0.07) 0%, transparent 70%),
+    radial-gradient(40% 40% at 80% 15%, rgba(74, 222, 128, 0.05) 0%, transparent 70%),
+    radial-gradient(40% 40% at 50% 50%, rgba(74, 222, 128, 0.03) 0%, transparent 70%);
 }
 .auth-grid {
   background-image:
-    repeating-linear-gradient(to right, rgba(15, 98, 254, 0.05) 0, rgba(15, 98, 254, 0.05) 1px, transparent 1px, transparent 80px),
-    repeating-linear-gradient(to bottom, rgba(15, 98, 254, 0.05) 0, rgba(15, 98, 254, 0.05) 1px, transparent 1px, transparent 80px);
+    repeating-linear-gradient(to right, rgba(30, 123, 55, 0.05) 0, rgba(30, 123, 55, 0.05) 1px, transparent 1px, transparent 80px),
+    repeating-linear-gradient(to bottom, rgba(30, 123, 55, 0.05) 0, rgba(30, 123, 55, 0.05) 1px, transparent 1px, transparent 80px);
   background-size: 80px 80px;
   animation: auth-grid 12s linear infinite;
 }
 .dark .auth-grid {
   background-image:
-    repeating-linear-gradient(to right, rgba(59, 130, 246, 0.12) 0, rgba(59, 130, 246, 0.12) 1px, transparent 1px, transparent 80px),
-    repeating-linear-gradient(to bottom, rgba(59, 130, 246, 0.12) 0, rgba(59, 130, 246, 0.12) 1px, transparent 1px, transparent 80px);
+    repeating-linear-gradient(to right, rgba(74, 222, 128, 0.12) 0, rgba(74, 222, 128, 0.12) 1px, transparent 1px, transparent 80px),
+    repeating-linear-gradient(to bottom, rgba(74, 222, 128, 0.12) 0, rgba(74, 222, 128, 0.12) 1px, transparent 1px, transparent 80px);
 }
 
 @media (prefers-reduced-motion: reduce) {

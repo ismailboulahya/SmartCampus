@@ -55,7 +55,7 @@ function NavItem({ item, active, count, collapsed, onSelect }) {
       className={cn(
         "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
         active
-          ? "border-r-2 border-blue-600 bg-blue-600/10 font-semibold text-blue-700 dark:bg-blue-500/20 dark:text-blue-400"
+          ? "border-r-2 border-brand-600 bg-brand-600/10 font-semibold text-brand-700 dark:bg-brand-500/20 dark:text-brand-400"
           : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
         collapsed && "justify-center px-2",
       )}

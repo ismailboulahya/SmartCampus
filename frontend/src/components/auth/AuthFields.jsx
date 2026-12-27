@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /** Style unique des champs d'authentification (FRONTEND.md §7). */
 export const authInputClass =
-  "block h-12 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 transition-colors placeholder:text-gray-400 focus:border-auth focus:outline-none focus:ring-2 focus:ring-auth/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:ring-blue-500/20";
+  "block h-12 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 transition-colors placeholder:text-gray-400 focus:border-auth focus:outline-none focus:ring-2 focus:ring-auth/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-green-500 dark:focus:ring-green-500/20";
 
 const labelClass = "text-sm font-medium text-gray-700 dark:text-slate-300";
 const errorClass = "mt-1.5 text-xs font-medium text-red-500 dark:text-red-400";
@@ -84,14 +84,14 @@ export function PasswordField({ label = "Mot de passe", id, name, error, classNa
   );
 }
 
-/** Bouton principal d'authentification : pleine largeur, bleu #0F62FE, spinner intégré. */
+/** Bouton principal d'authentification : pleine largeur, vert forêt #1E7B37, spinner intégré. */
 export function AuthSubmit({ busy = false, busyText = "En cours...", children, className }) {
   return (
     <Button
       type="submit"
       disabled={busy}
       className={cn(
-        "h-12 w-full rounded-xl bg-auth py-3.5 text-base font-medium text-white shadow-lg shadow-blue-500/25 transition-all duration-200 hover:bg-auth-hover active:scale-[0.98] disabled:bg-auth/60 disabled:opacity-100 dark:bg-blue-600 dark:hover:bg-blue-500",
+        "h-12 w-full rounded-xl bg-auth py-3.5 text-base font-medium text-white shadow-lg shadow-green-500/25 transition-all duration-200 hover:bg-auth-hover active:scale-[0.98] disabled:bg-auth/60 disabled:opacity-100",
         className,
       )}
     >

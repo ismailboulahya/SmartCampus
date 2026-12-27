@@ -198,13 +198,13 @@ function App() {
             <nav aria-label="Navigation principale" className="flex items-center gap-1">
               <a href="/inscription" aria-current={registration ? "page" : undefined}
                 className={"rounded-lg px-3 py-2 text-sm font-medium " + (registration
-                  ? "bg-blue-600/10 text-blue-700 dark:text-blue-400"
+                  ? "bg-brand-600/10 text-brand-700 dark:text-brand-400"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
                 Inscription
               </a>
               <a href="/connexion" aria-current={!registration ? "page" : undefined}
                 className={"rounded-lg px-3 py-2 text-sm font-medium " + (!registration
-                  ? "bg-blue-600/10 text-blue-700 dark:text-blue-400"
+                  ? "bg-brand-600/10 text-brand-700 dark:text-brand-400"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
                 Connexion
               </a>

@@ -24,7 +24,7 @@ export default function AuthShell({ icon: Icon, title, subtitle, maxWidth = "lg:
         <section className="w-full bg-transparent p-6 sm:p-10 lg:rounded-2xl lg:border lg:border-slate-200 lg:bg-white lg:p-8 lg:shadow-xl lg:shadow-slate-200/50 lg:dark:border-slate-800 lg:dark:bg-slate-900 lg:dark:shadow-none">
           {Icon && (
             <div className="mb-6 flex justify-center">
-              <div className="flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br from-auth to-auth-hover shadow-md shadow-blue-500/20">
+              <div className="flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br from-auth to-auth-hover shadow-md shadow-green-500/20">
                 <Icon className="size-7 text-white" aria-hidden="true" />
               </div>
             </div>

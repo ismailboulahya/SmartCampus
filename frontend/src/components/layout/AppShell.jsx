@@ -37,7 +37,7 @@ function BottomTab({ item, active, count, onSelect }) {
       }}
       className={cn(
         "flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5",
-        active ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground hover:text-foreground",
+        active ? "text-brand-700 dark:text-brand-400" : "text-muted-foreground hover:text-foreground",
       )}
     >
       <span className="relative">
@@ -211,7 +211,7 @@ export default function AppShell({ session, path, pages, badges = {}, onNavigate
                     className={cn(
                       "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium",
                       path === item.path
-                        ? "bg-blue-600/10 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400"
+                        ? "bg-brand-600/10 text-brand-700 dark:bg-brand-500/20 dark:text-brand-400"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >

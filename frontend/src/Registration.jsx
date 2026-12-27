@@ -228,7 +228,7 @@ export default function Registration({ initialToken }) {
       icon={icons[stage]}
       title={titles[stage]}
       subtitle={subtitles[stage]}
-      maxWidth="lg:max-w-lg"
+      maxWidth="lg:max-w-2xl"
     >
       <div key={stage}>
         <StepList current={current} />

@@ -44,7 +44,7 @@ export default function AccountPanel({ me, openAdmin, onLogout }) {
           aria-label="Mon compte"
         >
           <Avatar className="size-7">
-            <AvatarFallback className="bg-blue-600/15 text-xs font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+            <AvatarFallback className="bg-brand-600/15 text-xs font-bold text-brand-700 dark:bg-brand-950 dark:text-brand-300">
               {initials(me)}
             </AvatarFallback>
           </Avatar>
@@ -57,7 +57,7 @@ export default function AccountPanel({ me, openAdmin, onLogout }) {
       <DropdownMenuContent align="end" className="w-72 p-0">
         <div className="flex items-center gap-3 p-4">
           <Avatar className="size-12">
-            <AvatarFallback className="bg-blue-600 text-lg font-bold text-white">
+            <AvatarFallback className="bg-brand-600 text-lg font-bold text-white">
               {initials(me)}
             </AvatarFallback>
           </Avatar>
@@ -67,7 +67,7 @@ export default function AccountPanel({ me, openAdmin, onLogout }) {
           </div>
         </div>
         <div className="px-4 pb-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/25 bg-blue-500/10 px-3 py-1 text-xs font-medium text-blue-700 dark:text-blue-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-500/25 bg-brand-500/10 px-3 py-1 text-xs font-medium text-brand-700 dark:text-brand-300">
             <Shield className="size-3" aria-hidden="true" />
             {roles[me.role] || me.role}
           </span>

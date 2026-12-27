@@ -25,7 +25,7 @@ export default function NavigationProgress({ path }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-0 z-[9999] h-[3px] bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)] transition-[width,opacity] duration-200 ease-out"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[9999] h-[3px] bg-brand-600 shadow-[0_0_8px_rgba(30,123,55,0.6)] transition-[width,opacity] duration-200 ease-out"
       style={{ width: bar.width + "%", opacity: bar.visible ? 1 : 0 }}
     />
   );
