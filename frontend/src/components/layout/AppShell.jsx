@@ -71,7 +71,6 @@ export default function AppShell({ session, path, pages, badges = {}, onNavigate
         <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-background lg:flex">
           <BrandRow />
           <SidebarNav items={items} path={path} badges={badges} onSelect={select} />
-          <div className="border-t border-border p-4 text-xs text-muted-foreground">SmartCampus</div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
