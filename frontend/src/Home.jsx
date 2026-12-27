@@ -2,18 +2,19 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { campusToday, periodLabel } from "./RoomTimetable";
 import { isActive, reservationStatus } from "./reservationStatus";
+import { campusDateTime, incidentPriorities, incidentStatus, incidentTypes } from "./incidentLabels";
 import { toast } from "sonner";
 import {
   ArrowRight,
   Building2,
   CalendarCheck,
   CalendarClock,
+  ChevronRight,
   ClipboardCheck,
   FileWarning,
   Loader2,
   PackageSearch,
   TriangleAlert,
-  Users,
   Wrench,
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
@@ -33,6 +34,16 @@ function campusDateLabel() {
     timeZone: "Africa/Casablanca", weekday: "long", day: "numeric", month: "long", year: "numeric",
   });
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Heure d'un créneau local de l'API : « 10:00 ». */
+function clock(local) {
+  return local.slice(11, 16);
+}
+
+/** Libellé court d'une réservation en attente : « 27/12 10:00 ». */
+function shortSlot(local) {
+  return local.slice(8, 10) + "/" + local.slice(5, 7) + " " + clock(local);
 }
 
 function hours(minutes) {
@@ -225,7 +236,41 @@ function MemberHome({ session, go, endSession }) {
   </>;
 }
 
-/** Accueil administrateur : ce qui attend une décision, puis les accès aux outils. */
+const registrationRoles = { STUDENT: "Étudiant", TEACHER: "Enseignant" };
+
+/** Fusionne toutes les demandes en attente en une seule liste, la plus ancienne d'abord. */
+function pendingItems({ requests, registrations, incidents, claims }) {
+  const items = [];
+  requests.forEach(r => items.push({
+    key: "reservation-" + r.id, kind: "Réservation",
+    title: r.salle + (r.batiment ? " · " + r.batiment : ""),
+    detail: r.titulaire, when: shortSlot(r.debut), sort: new Date(r.debut).getTime(),
+    page: "/admin/reservations",
+  }));
+  incidents.filter(i => !i.technicien).forEach(i => items.push({
+    key: "incident-" + i.id, kind: "Incident",
+    title: i.salle + (i.batiment ? " · " + i.batiment : ""),
+    detail: i.reference + " · " + (incidentTypes[i.type] || "Incident") + " · " + (incidentPriorities[i.priorite] || ""),
+    when: campusDateTime(i.dateDeclaration), sort: Date.parse(i.dateDeclaration),
+    page: "/admin/incidents",
+  }));
+  claims.forEach(d => items.push({
+    key: "restitution-" + d.id, kind: "Restitution",
+    title: d.objet?.titre || d.objet?.reference || "Objet",
+    detail: d.demandeur || d.demandeurEmail || "",
+    when: campusDateTime(d.dateDemande), sort: Date.parse(d.dateDemande),
+    page: "/admin/objets",
+  }));
+  registrations.forEach(u => items.push({
+    key: "inscription-" + u.id, kind: "Inscription",
+    title: u.email, detail: registrationRoles[u.role] || u.role, when: "", sort: null,
+    page: "/admin/inscriptions",
+  }));
+  // Date inconnue (inscriptions) : en fin de liste.
+  return items.sort((a, b) => (a.sort ?? Infinity) - (b.sort ?? Infinity));
+}
+
+/** Accueil administrateur : ce qui attend une décision, la journée et les incidents récents. */
 function AdminHome({ session, go, endSession }) {
   const token = session.token;
   const [data, setData] = useState(null);
@@ -240,16 +285,7 @@ function AdminHome({ session, go, endSession }) {
       api("/admin/objets/demandes?statut=EN_ATTENTE", options)])
       .then(([requests, registrations, bookings, incidents, claims]) => {
         if (controller.signal.aborted) return;
-        const today = campusToday();
-        setData({
-          requests: requests.length,
-          registrations: registrations.length,
-          today: bookings.filter(r => isActive(r.statut) && r.debut.slice(0, 10) === today).length,
-          // SC-53 : incidents ouverts sans technicien ; la liste arrive déjà triée, les critiques d'abord.
-          incidents: incidents.filter(i => !i.technicien).length,
-          critical: incidents.filter(i => i.priorite === "CRITIQUE"),
-          claims: claims.length,
-        });
+        setData({ requests, registrations, bookings, incidents, claims });
       })
       .catch(err => {
         if (controller.signal.aborted) return;
@@ -265,36 +301,104 @@ function AdminHome({ session, go, endSession }) {
     setRevision(n => n + 1);
   }
 
-  // [libellé, valeur, action, page, demande-t-elle une décision ?, icône, ton]
+  // Lien interne : un clic simple navigue sans recharger la page.
+  function link(page) {
+    return (event) => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      go(page);
+    };
+  }
+
+  const today = campusToday();
+  const todayBookings = data ? data.bookings.filter(r => isActive(r.statut) && r.debut.slice(0, 10) === today) : [];
+  const pending = data ? pendingItems(data) : [];
+  const recentIncidents = data
+    ? [...data.incidents].sort((a, b) => Date.parse(b.dateDeclaration) - Date.parse(a.dateDeclaration)).slice(0, 5)
+    : [];
+  const critical = data ? data.incidents.filter(i => i.priorite === "CRITIQUE") : [];
+
+  // [libellé, valeur, texte à zéro, page, icône, ton]
   const stats = [
-    ["Demandes de réservation à traiter", data?.requests, "Traiter les demandes", "/admin/reservations", true, CalendarCheck, "primary"],
-    ["Inscriptions à valider", data?.registrations, "Examiner les dossiers", "/admin/inscriptions", true, ClipboardCheck, "info"],
-    ["Incidents à traiter", data?.incidents, "Voir les incidents", "/admin/incidents", true, Wrench, "danger"],
-    ["Demandes de restitution", data?.claims, "Vérifier les demandes", "/admin/objets", true, PackageSearch, "warning"],
-    ["Réservations aujourd’hui", data?.today, "Voir les réservations", "/admin/reservations", false, CalendarClock, "neutral"],
+    ["Réservations à traiter", data?.requests.length, "Rien à traiter", "/admin/reservations", CalendarCheck, "primary"],
+    ["Inscriptions à valider", data?.registrations.length, "Rien à traiter", "/admin/inscriptions", ClipboardCheck, "info"],
+    ["Incidents à traiter", data ? data.incidents.filter(i => !i.technicien).length : undefined, "Rien à traiter", "/admin/incidents", Wrench, "danger"],
+    ["Restitutions", data?.claims.length, "Rien à traiter", "/admin/objets", PackageSearch, "warning"],
+    ["Aujourd'hui", data ? todayBookings.length : undefined, "Aucune réservation", "/admin/reservations", CalendarClock, "neutral"],
   ];
 
   return <>
     {error && <ErrorState message={error} onRetry={retry} />}
-    {!!data?.critical.length && <AlertBanner action={
+    {!!critical.length && <AlertBanner action={
       <button type="button" className="font-semibold underline underline-offset-2" onClick={() => go("/admin/incidents")}>Traiter maintenant</button>
     }>
-      {data.critical.length === 1 ? "1 incident critique est ouvert" : data.critical.length + " incidents critiques sont ouverts"}
-      {" : "}{data.critical.slice(0, 3).map(i => i.reference + " (" + i.salle + ")").join(", ")}.
+      {critical.length === 1 ? "1 incident critique est ouvert" : critical.length + " incidents critiques sont ouverts"}
+      {" : "}{critical.slice(0, 3).map(i => i.reference + " (" + i.salle + ")").join(", ")}.
     </AlertBanner>}
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      {stats.map(([label, value, action, href, decision, Icon, accent]) => <StatCard key={label} label={label} icon={Icon} accent={accent}
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {stats.map(([label, value, zeroHint, href, Icon, accent]) => <StatCard key={label} label={label} icon={Icon}
+        accent={error ? "neutral" : accent}
         value={error ? "—" : data ? value : <Skeleton className="h-7 w-12" aria-hidden="true" />}
-        action={<Button variant={decision && value > 0 ? "default" : "outline"} size="sm" className="h-9 text-xs" onClick={() => go(href)}>{action}</Button>} />)}
+        hint={data && value === 0 ? zeroHint : undefined}
+        href={href} onClick={() => go(href)} />)}
     </div>
-    <Panel title="Raccourcis">
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Shortcut primary icon={Building2} title="Gérer les salles" text="Ajouter, modifier, bloquer une salle pour maintenance." onClick={() => go("/salles")} />
-        <Shortcut icon={CalendarCheck} title="Réservations" text="Approuver, refuser ou annuler avec un motif." onClick={() => go("/admin/reservations")} />
-        <Shortcut icon={Users} title="Comptes utilisateurs" text="Rechercher, bloquer ou débloquer un compte." onClick={() => go("/admin/comptes")} />
-        <Shortcut icon={Wrench} title="Incidents" text="Assigner un technicien, rejeter, bloquer une salle." onClick={() => go("/admin/incidents")} />
-      </div>
-    </Panel>
+    {!error && <div className="grid gap-4 lg:grid-cols-2">
+      <Panel title="À traiter" className="lg:row-span-2">
+        {data === null ? <ListSkeleton rows={4} /> : pending.length === 0
+          ? <EmptyState compact icon={ClipboardCheck} title="Rien à traiter. L’essentiel est fait." />
+          : <>
+            <p className="m-0 text-sm text-muted-foreground">Toutes les demandes en attente, la plus ancienne d’abord.</p>
+            <ul className="m-0 grid list-none gap-0 p-0">
+              {pending.slice(0, 8).map(item => <li key={item.key} className="border-b border-border last:border-b-0">
+                <a href={item.page} onClick={link(item.page)}
+                  className="-mx-2 flex items-start justify-between gap-3 rounded-lg px-2 py-3 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <span className="grid min-w-0 gap-0.5">
+                    <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">{item.kind}</span>
+                      <strong className="min-w-0 truncate">{item.title}</strong>
+                    </span>
+                    <span className="text-xs text-muted-foreground">{item.detail}{item.when && " · " + item.when}</span>
+                  </span>
+                  <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </a>
+              </li>)}
+            </ul>
+            {pending.length > 8 && <p className="m-0 text-xs text-muted-foreground">{pending.length - 8} autres demandes en attente.</p>}
+          </>}
+      </Panel>
+
+      <Panel title="Aujourd'hui">
+        {data === null ? <ListSkeleton rows={3} /> : todayBookings.length === 0
+          ? <EmptyState compact icon={CalendarClock} title="Aucune réservation aujourd'hui." />
+          : <ol className="m-0 grid list-none gap-0 p-0">
+            {todayBookings.map(r => <li key={r.id} className="flex items-start gap-3 border-b border-border py-3 first:pt-0 last:border-b-0 last:pb-0">
+              <span className="w-12 shrink-0 text-sm font-semibold tabular-nums">{clock(r.debut)}</span>
+              <div className="min-w-0 flex-1 border-l-2 border-border pl-3 text-sm">
+                <strong>{r.salle}</strong>{r.batiment && " · " + r.batiment}
+                <p className="m-0 text-xs text-muted-foreground">{clock(r.debut)} – {clock(r.fin)} · {r.titulaire}</p>
+              </div>
+              <StatusBadge value={r.statut} label={reservationStatus[r.statut]} />
+            </li>)}
+          </ol>}
+      </Panel>
+
+      <Panel title="Incidents récents">
+        {data === null ? <ListSkeleton rows={3} /> : recentIncidents.length === 0
+          ? <EmptyState compact icon={Wrench} title="Aucun incident ouvert." />
+          : <ul className="m-0 grid list-none gap-0 p-0">
+            {recentIncidents.map(i => <li key={i.id} className="border-b border-border last:border-b-0">
+              <a href="/admin/incidents" onClick={link("/admin/incidents")}
+                className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-3 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <span className="grid min-w-0 gap-0.5 text-sm">
+                  <strong className="truncate">{i.salle}{i.batiment && " · " + i.batiment}</strong>
+                  <span className="text-xs text-muted-foreground">{i.reference} · {i.technicien || "Non assigné"}</span>
+                </span>
+                <StatusBadge value={i.statut} label={incidentStatus[i.statut]} />
+              </a>
+            </li>)}
+          </ul>}
+      </Panel>
+    </div>}
   </>;
 }
 
