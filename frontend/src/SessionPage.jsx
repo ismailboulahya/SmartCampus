@@ -11,6 +11,7 @@ export default function Login({ onLogin, onForgot }) {
   async function login(event) {
     event.preventDefault();
     const body = Object.fromEntries(new FormData(event.currentTarget));
+    body.email = typeof body.email === "string" ? body.email.trim() : body.email;
     setBusy(true);
     setError("");
     try {
@@ -34,7 +35,7 @@ export default function Login({ onLogin, onForgot }) {
       title="Connexion"
       subtitle="Connectez-vous à votre espace SmartCampus."
     >
-      <form onSubmit={login} className="space-y-5">
+      <form onSubmit={login} onChange={() => error && setError("")} className="space-y-5">
         <AuthField
           label="Adresse institutionnelle"
           name="email"

@@ -139,7 +139,8 @@ export default function TechnicianInterventions({ token, endSession }) {
           </DialogHeader>
           <form className="grid gap-4" onSubmit={e => {
             e.preventDefault();
-            act(() => api("/technicien/interventions/" + resolving.id + "/resolution", { method: "POST", token, body: { note } }),
+            if (busy) return;
+            act(() => api("/technicien/interventions/" + resolving.id + "/resolution", { method: "POST", token, body: { note: note.trim() } }),
               resolving.reference + " déclaré résolu. Le déclarant est prévenu.", resolving.id);
           }}>
             <Field label="Ce qui a été fait (communiqué au déclarant)">

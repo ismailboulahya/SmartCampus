@@ -74,7 +74,9 @@ export default function AdminLostFound({ token, endSession }) {
 
   function confirm(event) {
     event.preventDefault();
-    const { kind, id, ref, note } = decision;
+    if (busy) return;
+    const { kind, id, ref } = decision;
+    const note = decision.note.trim();
     if (kind === "refuse") {
       act(() => api("/admin/objets/demandes/" + id + "/refus", { method: "POST", token, body: { note } }),
         ref + " · demande refusée, le demandeur est prévenu.");

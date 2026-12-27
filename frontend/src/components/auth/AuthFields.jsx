@@ -70,7 +70,7 @@ export function PasswordField({ label = "Mot de passe", id, name, error, classNa
           aria-label={show ? "Masquer le mot de passe" : "Afficher le mot de passe"}
           aria-pressed={show}
           onClick={() => setShow((value) => !value)}
-          className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1 text-gray-400 hover:text-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth dark:text-slate-500 dark:hover:text-slate-300"
+          className="absolute top-1/2 right-1 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 transition-colors duration-150 hover:text-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth dark:text-slate-500 dark:hover:text-slate-300"
         >
           {show ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
         </button>
@@ -91,7 +91,7 @@ export function AuthSubmit({ busy = false, busyText = "En cours...", children, c
       type="submit"
       disabled={busy}
       className={cn(
-        "h-12 w-full rounded-xl bg-auth py-3.5 text-base font-medium text-white shadow-lg shadow-green-500/25 transition-all duration-200 hover:bg-auth-hover active:scale-[0.98] disabled:bg-auth/60 disabled:opacity-100",
+        "h-12 w-full rounded-xl bg-auth py-3.5 text-base font-medium text-white shadow-lg shadow-green-500/25 transition-all duration-200 hover:bg-auth-hover motion-safe:active:scale-[0.98] disabled:bg-auth/60 disabled:opacity-100",
         className,
       )}
     >

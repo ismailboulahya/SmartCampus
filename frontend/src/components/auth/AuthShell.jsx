@@ -16,7 +16,7 @@ export default function AuthShell({ icon: Icon, title, subtitle, maxWidth = "lg:
       <div className="absolute top-4 right-4 z-20 lg:top-6 lg:right-6">
         <ThemeToggle
           size="icon"
-          className="size-9 min-h-0 min-w-0 rounded-lg border border-border bg-background hover:bg-muted lg:size-9"
+          className="size-11 min-h-0 min-w-0 rounded-lg border border-border bg-background hover:bg-muted"
         />
       </div>
 

@@ -29,7 +29,7 @@ export default function StatCard({ label, value, icon: Icon, accent = "primary",
         <span className="text-2xl font-bold tracking-tight">{value}</span>
         {clickable && (
           <ChevronRight
-            className="size-4 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5"
+            className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 motion-safe:group-hover/card:translate-x-0.5"
             aria-hidden="true"
           />
         )}
@@ -56,7 +56,7 @@ export default function StatCard({ label, value, icon: Icon, accent = "primary",
   return (
     <Card
       className={cn(
-        "gap-0 rounded-lg border border-border border-l-4 p-0 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-ring",
+        "gap-0 rounded-lg border border-border border-l-4 p-0 shadow-sm transition-all duration-150 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.99] focus-within:ring-2 focus-within:ring-ring",
         tone.bar,
         className,
       )}

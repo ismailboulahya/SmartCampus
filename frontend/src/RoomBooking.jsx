@@ -116,12 +116,12 @@ export default function RoomBooking({ room, rooms, reservationId, period, token,
             <Field label="Heure de début">
               <Input type="text" name="debut" value={start} pattern={clockTime} className="h-10"
                 required placeholder="10:00" title="Heure sur 24 h, par exemple 10:00"
-                onChange={e => setStart(e.target.value)} />
+                onChange={e => setStart(e.target.value.trim())} />
             </Field>
             <Field label="Heure de fin">
               <Input type="text" name="fin" value={end} pattern={clockTime} className="h-10"
                 required placeholder="12:00" title="Heure sur 24 h, par exemple 12:00"
-                onChange={e => setEnd(e.target.value)}
+                onChange={e => setEnd(e.target.value.trim())}
                 ref={input => input?.setCustomValidity(periodError({ debut, fin }, true))} />
             </Field>
           </div>

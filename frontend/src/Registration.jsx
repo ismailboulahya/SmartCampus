@@ -28,6 +28,11 @@ function RequestForm({ onSubmit, button, children }) {
     event.preventDefault();
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
+    for (const key of Object.keys(values)) {
+      if (typeof values[key] === "string" && key !== "password" && key !== "confirmation") {
+        values[key] = values[key].trim();
+      }
+    }
     setBusy(true);
     setError("");
     try {
@@ -40,7 +45,7 @@ function RequestForm({ onSubmit, button, children }) {
     }
   }
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form onSubmit={submit} onChange={() => error && setError("")} className="space-y-5">
       {children}
       {error && <AuthError>{error}</AuthError>}
       <AuthSubmit busy={busy} busyText="En cours…">

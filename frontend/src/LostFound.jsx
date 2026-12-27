@@ -122,7 +122,7 @@ function Search({ token, fail, setError, revision, onChange }) {
   function applyFilters(next) {
     setError("");
     setPage(0);
-    setApplied(next);
+    setApplied({ ...next, q: next.q.trim(), lieu: next.lieu.trim() });
   }
 
   function resetFilters(next = emptyFilters) {
@@ -153,10 +153,11 @@ function Search({ token, fail, setError, revision, onChange }) {
 
   async function claim(event) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setDialogError("");
     try {
-      const reply = await api("/objets/" + open.objet.id + "/demandes", { method: "POST", token, body: { preuve: open.proof } });
+      const reply = await api("/objets/" + open.objet.id + "/demandes", { method: "POST", token, body: { preuve: open.proof.trim() } });
       toast.success("Demande envoyée pour " + reply.reference + ". Un administrateur compare votre description à l’objet "
         + "et vous répond par e-mail. Suivi : onglet « Mes demandes ».");
       setOpen(null);
@@ -166,6 +167,7 @@ function Search({ token, fail, setError, revision, onChange }) {
   }
 
   async function reportFound() {
+    if (busy) return;
     setBusy(true);
     setDialogError("");
     try {
@@ -313,13 +315,15 @@ function Declare({ token, fail, setError, onDone }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (busy) return;
     const photoProblem = papers ? "" : photoError(file);
     if (photoProblem) { setError(photoProblem); toast.error(photoProblem); return; }
     setBusy(true);
     setError("");
     try {
       const created = await api("/objets", { method: "POST", token, body: {
-        ...form, salleId: form.salleId ? Number(form.salleId) : null, detailCache: found ? form.detailCache : null,
+        ...form, titre: form.titre.trim(), description: form.description.trim(), lieu: form.lieu.trim(),
+        salleId: form.salleId ? Number(form.salleId) : null, detailCache: found ? form.detailCache.trim() : null,
       } });
       const ref = created.objet.reference;
       let photoNote = "";
@@ -490,7 +494,7 @@ function Mine({ token, fail, setError, revision, onChange }) {
             {o.type === "PERDU" ? "Je l’ai retrouvé : retirer" : "Retirer l’annonce"}</Button>
         </div>}
         {o.type === "PERDU" && o.statut === "OUVERT" && <div className="grid gap-2">
-          <Button variant="ghost" size="sm" className="h-9 justify-start px-2" onClick={() => toggleMatches(o.id)}>
+          <Button variant="ghost" size="sm" className="min-h-11 justify-start px-2 sm:min-h-9" onClick={() => toggleMatches(o.id)}>
             {matches[o.id] ? "Masquer les correspondances" : "Voir les objets trouvés qui pourraient correspondre"}
           </Button>
           {matches[o.id] && (matches[o.id].length === 0

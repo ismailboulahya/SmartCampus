@@ -189,7 +189,7 @@ function App() {
       ) : (
         <div className="flex min-h-dvh flex-col bg-background">
           <header className="relative z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border bg-background px-4 lg:px-8">
-            <a className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-foreground"
+            <a className="flex min-h-11 items-center gap-2.5 rounded-lg text-lg font-semibold tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               href="/">
               <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground"
                 aria-hidden="true">S</span>
@@ -197,13 +197,13 @@ function App() {
             </a>
             <nav aria-label="Navigation principale" className="flex items-center gap-1">
               <a href="/inscription" aria-current={registration ? "page" : undefined}
-                className={"rounded-lg px-3 py-2 text-sm font-medium " + (registration
+                className={"inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " + (registration
                   ? "bg-brand-600/10 text-brand-700 dark:text-brand-400"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
                 Inscription
               </a>
               <a href="/connexion" aria-current={!registration ? "page" : undefined}
-                className={"rounded-lg px-3 py-2 text-sm font-medium " + (!registration
+                className={"inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " + (!registration
                   ? "bg-brand-600/10 text-brand-700 dark:text-brand-400"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
                 Connexion

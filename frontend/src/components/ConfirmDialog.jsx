@@ -35,8 +35,8 @@ export default function ConfirmDialog({
         </AlertDialogHeader>
         {children}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>{cancelLabel}</AlertDialogCancel>
-          <Button type="button" variant={variant} disabled={busy} onClick={onConfirm}>
+          <AlertDialogCancel disabled={busy} className="min-h-11 sm:min-h-9">{cancelLabel}</AlertDialogCancel>
+          <Button type="button" variant={variant} disabled={busy} onClick={onConfirm} className="min-h-11 sm:min-h-9">
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             {confirmLabel}
           </Button>

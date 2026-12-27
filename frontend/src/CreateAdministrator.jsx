@@ -33,13 +33,18 @@ export default function CreateAdministrator({ token, endSession, onCreated,
 
   async function submit(event) {
     event.preventDefault();
+    if (busy) return;
     const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    for (const field of ["firstName", "lastName", "email"]) {
+      if (typeof values[field] === "string") values[field] = values[field].trim();
+    }
     setBusy(true);
     setError("");
     setNotice("");
     try {
       const account = await api(path, {
-        method: "POST", token, body: Object.fromEntries(new FormData(form)),
+        method: "POST", token, body: values,
       });
       const message = "Compte créé pour " + account.email + ". Après vérification de son adresse et activation du second facteur, approuvez son dossier dans les inscriptions à traiter.";
       form.reset();
@@ -79,7 +84,7 @@ export default function CreateAdministrator({ token, endSession, onCreated,
               Renseignez l’identité et l’adresse institutionnelle du nouveau compte.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={submit} className="grid gap-4">
+          <form onSubmit={submit} onChange={() => error && setError("")} className="grid gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Prénom">
                 <Input name="firstName" required maxLength={255} className="h-10" autoComplete="given-name" />
@@ -91,7 +96,7 @@ export default function CreateAdministrator({ token, endSession, onCreated,
             <Field label="Adresse institutionnelle">
               <Input name="email" required type="email" maxLength={255} className="h-10" autoComplete="email" />
             </Field>
-            <Field label="Mot de passe du compte">
+            <Field label="Mot de passe du compte" hint="8 caractères minimum, 72 au maximum.">
               <Input name="password" required type="password" className="h-10"
                 autoComplete="new-password" minLength={8} maxLength={72} />
             </Field>

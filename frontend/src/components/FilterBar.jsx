@@ -50,14 +50,14 @@ export default function FilterBar({ children, activeCount = 0, onClear, onApply,
           {(onClear || onApply) && (
             <div className="flex justify-between gap-2">
               {onClear && (
-                <Button type="button" variant="ghost" size="sm" onClick={onClear}>
+                <Button type="button" variant="ghost" size="sm" className="min-h-11 sm:min-h-9" onClick={onClear}>
                   Réinitialiser
                 </Button>
               )}
               <Button
                 type="button"
                 size="sm"
-                className="ml-auto"
+                className="ml-auto min-h-11 sm:min-h-9"
                 onClick={() => {
                   onApply?.();
                   setOpen(false);

@@ -67,7 +67,7 @@ function Shortcut({ title, text, onClick, icon: Icon }) {
   return <button
     type="button"
     onClick={onClick}
-    className="flex w-full items-start gap-3 rounded-lg border border-border bg-card p-3 text-left transition-all hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]"
+    className="flex w-full items-start gap-3 rounded-lg border border-border bg-card p-3 text-left transition-all duration-150 hover:border-brand-400 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
   >
     {Icon && <Icon className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden="true" />}
     <span className="grid min-w-0 gap-0.5">
@@ -195,7 +195,7 @@ function MemberHome({ session, go, endSession }) {
               <StatusBadge value={r.statut} label={reservationStatus[r.statut]} />
             </li>)}
           </ul>}
-        <button type="button" className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-primary hover:underline" onClick={() => go("/mes-reservations")}>
+        <button type="button" className="inline-flex min-h-11 items-center gap-1.5 self-start rounded text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => go("/mes-reservations")}>
           Toutes mes réservations <ArrowRight className="size-4" aria-hidden="true" />
         </button>
       </Panel>
@@ -351,7 +351,7 @@ function AdminHome({ session, go, endSession }) {
             <ul className="m-0 grid list-none gap-0 p-0">
               {pending.slice(0, 8).map(item => <li key={item.key} className="border-b border-border last:border-b-0">
                 <a href={item.page} onClick={link(item.page)}
-                  className="-mx-2 flex items-start justify-between gap-3 rounded-lg px-2 py-3 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  className="-mx-2 flex items-start justify-between gap-3 rounded-lg px-2 py-3 transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="grid min-w-0 gap-0.5">
                     <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
                       <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">{item.kind}</span>
@@ -388,7 +388,7 @@ function AdminHome({ session, go, endSession }) {
           : <ul className="m-0 grid list-none gap-0 p-0">
             {recentIncidents.map(i => <li key={i.id} className="border-b border-border last:border-b-0">
               <a href="/admin/incidents" onClick={link("/admin/incidents")}
-                className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-3 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 py-3 transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="grid min-w-0 gap-0.5 text-sm">
                   <strong className="truncate">{i.salle}{i.batiment && " · " + i.batiment}</strong>
                   <span className="text-xs text-muted-foreground">{i.reference} · {i.technicien || "Non assigné"}</span>
@@ -451,7 +451,7 @@ function TechnicianHome({ session, go, endSession }) {
               <StatusBadge value={i.statut} label={i.statut === "SIGNALE" ? "À commencer" : "En cours"} />
             </li>)}
           </ul>}
-        <button type="button" className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-primary hover:underline" onClick={() => go("/interventions")}>
+        <button type="button" className="inline-flex min-h-11 items-center gap-1.5 self-start rounded text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => go("/interventions")}>
           Toutes mes interventions <ArrowRight className="size-4" aria-hidden="true" />
         </button>
       </Panel>

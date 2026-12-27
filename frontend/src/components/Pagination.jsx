@@ -6,7 +6,8 @@ export default function Pagination({ page, pageCount, total, onChange, className
   const current = page + 1;
   const pages = Math.max(1, pageCount);
   return (
-    <div
+    <nav
+      aria-label="Pagination"
       className={cn(
         "flex items-center justify-between gap-3 border-t px-4 py-3",
         className,
@@ -20,26 +21,26 @@ export default function Pagination({ page, pageCount, total, onChange, className
           type="button"
           variant="outline"
           size="sm"
-          className="h-8 text-xs"
+          className="min-h-10 text-xs sm:min-h-8"
           disabled={page <= 0}
           onClick={() => onChange(page - 1)}
         >
           Précédent
         </Button>
-        <span className="text-xs text-muted-foreground" aria-current="page">
+        <span className="text-xs text-muted-foreground" aria-live="polite" aria-current="page">
           Page {current} / {pages}
         </span>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="h-8 text-xs"
+          className="min-h-10 text-xs sm:min-h-8"
           disabled={current >= pages}
           onClick={() => onChange(page + 1)}
         >
           Suivant
         </Button>
       </div>
-    </div>
+    </nav>
   );
 }

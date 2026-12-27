@@ -54,12 +54,13 @@ export default function MyIncidents({ token, endSession, initialRoomId }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
       const reply = await api("/incidents", {
         method: "POST", token,
-        body: { ...form, salleId: Number(form.salleId), equipement: form.equipement || null },
+        body: { ...form, description: form.description.trim(), salleId: Number(form.salleId), equipement: form.equipement || null },
       });
       const ref = reply.incident.reference;
       toast.success(reply.doublon
@@ -155,7 +156,7 @@ export default function MyIncidents({ token, endSession, initialRoomId }) {
             <p className="m-0 text-sm">{i.description}</p>
             {i.motif && <p className="m-0 text-sm"><strong>{i.statut === "REJETE" ? "Motif : " : "Intervention : "}</strong>{i.motif}</p>}
             <div>
-              <Button type="button" variant="ghost" size="sm" className="h-9 px-2" onClick={() => toggleHistory(i.id)}>
+              <Button type="button" variant="ghost" size="sm" className="min-h-11 px-2 sm:min-h-9" onClick={() => toggleHistory(i.id)}>
                 <History className="size-4" aria-hidden="true" />
                 {history[i.id] ? "Masquer l’historique" : "Voir l’historique"}
               </Button>

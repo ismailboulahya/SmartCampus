@@ -25,7 +25,7 @@ function BottomTab({ item, active, count, onSelect }) {
         onSelect(item.path);
       }}
       className={cn(
-        "flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5",
+        "flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
         active ? "text-brand-700 dark:text-brand-400" : "text-muted-foreground hover:text-foreground",
       )}
     >
@@ -68,6 +68,16 @@ export default function AppShell({ session, path, pages, badges = {}, onNavigate
 
   return (
       <div className="flex h-dvh overflow-hidden bg-background">
+        <a
+          href="#contenu"
+          onClick={(event) => {
+            event.preventDefault();
+            mainRef.current?.focus();
+          }}
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-lg focus:bg-background focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:shadow-lg focus:ring-2 focus:ring-ring"
+        >
+          Aller au contenu
+        </a>
         <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-background lg:flex">
           <BrandRow />
           <SidebarNav items={items} path={path} badges={badges} onSelect={select} />
@@ -102,7 +112,9 @@ export default function AppShell({ session, path, pages, badges = {}, onNavigate
 
           <main
             ref={mainRef}
-            className="m-0 max-w-none flex-1 overflow-y-auto bg-muted/50 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-6 md:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:p-8 lg:pb-8 dark:bg-background"
+            id="contenu"
+            tabIndex={-1}
+            className="m-0 max-w-none flex-1 overflow-y-auto bg-muted/50 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-6 md:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:p-8 lg:pb-8 focus:outline-none dark:bg-background"
           >
             {children}
           </main>
@@ -127,7 +139,7 @@ export default function AppShell({ session, path, pages, badges = {}, onNavigate
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => setMoreOpen(true)}
-                className="flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-muted-foreground hover:text-foreground"
+                className="flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <span className="relative">
                   <MoreHorizontal className="size-5" aria-hidden="true" />
@@ -174,7 +186,7 @@ export default function AppShell({ session, path, pages, badges = {}, onNavigate
                       select(item.path);
                     }}
                     className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium",
+                      "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       path === item.path
                         ? "bg-brand-600/10 text-brand-700 dark:bg-brand-500/20 dark:text-brand-400"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground",

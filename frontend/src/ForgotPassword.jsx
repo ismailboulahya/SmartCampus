@@ -30,7 +30,7 @@ export default function ForgotPassword({ token, done, back }) {
         });
         done(reply.message);
       } else {
-        const reply = await api("/mot-de-passe/oubli", { method: "POST", body: { email: values.email } });
+        const reply = await api("/mot-de-passe/oubli", { method: "POST", body: { email: values.email.trim() } });
         setSent(reply.message);
       }
     } catch (err) {

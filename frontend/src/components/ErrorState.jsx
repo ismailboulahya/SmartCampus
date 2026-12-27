@@ -20,7 +20,7 @@ export default function ErrorState({ message, onRetry, compact = false, classNam
           type="button"
           variant="outline"
           size="sm"
-          className="h-8 gap-1.5 border-red-300 text-red-700 hover:bg-red-100 dark:border-red-800 dark:text-red-300"
+          className="min-h-10 gap-1.5 border-red-300 text-red-700 hover:bg-red-100 sm:min-h-8 dark:border-red-800 dark:text-red-300"
           onClick={onRetry}
         >
           <RotateCw className="size-3.5" aria-hidden="true" />

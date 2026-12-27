@@ -103,7 +103,7 @@ export default function AccountPanel({ me, openAdmin, onLogout }) {
         <DropdownMenuSeparator className="my-0" />
         <div className="p-1.5">
           {openAdmin && (
-            <DropdownMenuItem onSelect={openAdmin} className="px-2 py-2 text-sm">
+            <DropdownMenuItem onSelect={openAdmin} className="min-h-11 px-2 py-2 text-sm">
               <UserCog className="size-4" aria-hidden="true" />
               Gérer les comptes
             </DropdownMenuItem>
@@ -113,7 +113,7 @@ export default function AccountPanel({ me, openAdmin, onLogout }) {
               event.preventDefault();
               setTheme(toggleTheme());
             }}
-            className="px-2 py-2 text-sm"
+            className="min-h-11 px-2 py-2 text-sm"
           >
             {dark ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
             {dark ? "Passer en thème clair" : "Passer en thème sombre"}
@@ -122,7 +122,7 @@ export default function AccountPanel({ me, openAdmin, onLogout }) {
           <DropdownMenuItem
             variant="destructive"
             onSelect={onLogout}
-            className="px-2 py-2 text-sm text-red-600 focus:text-red-600 dark:text-red-400"
+            className="min-h-11 px-2 py-2 text-sm text-red-600 focus:text-red-600 dark:text-red-400"
           >
             <LogOut className="size-4" aria-hidden="true" />
             Se déconnecter

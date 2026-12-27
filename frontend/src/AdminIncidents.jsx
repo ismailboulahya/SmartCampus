@@ -88,6 +88,7 @@ export default function AdminIncidents({ token, endSession }) {
 
   async function confirm(event) {
     if (event) event.preventDefault();
+    if (busy) return;
     const { row, action } = decision;
     setBusy(true);
     setDialogError("");
@@ -97,7 +98,7 @@ export default function AdminIncidents({ token, endSession }) {
             body: { technicienId: Number(decision.technicienId), priorite: decision.priorite } })
         : action === "block"
         ? await api("/admin/incidents/" + row.id + "/blocage", { method: "POST", token })
-        : await api("/admin/incidents/" + row.id + "/rejet", { method: "POST", token, body: { note: decision.note } });
+        : await api("/admin/incidents/" + row.id + "/rejet", { method: "POST", token, body: { note: decision.note.trim() } });
       toast.success(updated.reference + " · " + (action === "assign" ? "assigné à " + updated.technicien
         : action === "block" ? "salle " + updated.salle + " bloquée jusqu’à réparation"
           + (decision.affected?.length ? " ; " + decision.affected.length + " réservation(s) annulée(s), titulaires prévenus" : "")

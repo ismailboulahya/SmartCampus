@@ -64,12 +64,13 @@ export default function AdminReservations({ token, endSession }) {
 
   async function confirm(event) {
     if (event) event.preventDefault();
+    if (busy) return;
     const { row, action } = decision;
     setBusy(true);
     setDialogError("");
     try {
       const updated = await api("/admin/reservations/" + row.id + "/" + action, {
-        method: "POST", token, body: action === "approuver" ? undefined : { motif },
+        method: "POST", token, body: action === "approuver" ? undefined : { motif: motif.trim() },
       });
       toast.success(updated.salle + " · " + periodLabel(updated.debut, updated.fin) + " · " + reservationStatus[updated.statut]);
       setDecision(null);

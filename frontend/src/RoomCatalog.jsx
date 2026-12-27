@@ -253,9 +253,9 @@ export default function RoomCatalog({ token, endSession, canManage, teacher, sho
         ) : (
           <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3" aria-label="Salles correspondant à la recherche">
             {current.data.map((room) => (
-              <li key={room.id} className="flex flex-col rounded-xl border bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
+              <li key={room.id} className="flex flex-col rounded-xl border bg-card shadow-sm transition-all duration-150 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.995]">
                 <button type="button"
-                  className="flex flex-1 flex-col gap-3 rounded-t-xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex flex-1 flex-col gap-3 rounded-t-xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   aria-label={room.nom} aria-describedby={"room-info-" + room.id}
                   onClick={() => openRoom(room)}>
                   <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
