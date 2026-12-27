@@ -13,6 +13,7 @@ import Home from "./Home";
 import ForgotPassword from "./ForgotPassword";
 import AppShell from "@/components/layout/AppShell";
 import NavigationProgress from "@/components/NavigationProgress";
+import { Toaster } from "@/components/ui/sonner";
 import { isAdminRole, isPrivatePath, pagesFor } from "@/lib/navigation";
 import "@fontsource-variable/inter";
 import "./index.css";
@@ -179,6 +180,7 @@ function App() {
   return (
     <>
       <NavigationProgress path={path} />
+      <Toaster position="top-center" />
       {session ? (
         <AppShell session={session} path={path} pages={pages} badges={badges}
           onNavigate={go} onLogout={logout}>

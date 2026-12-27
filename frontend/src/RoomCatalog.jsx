@@ -8,6 +8,34 @@ import RoomPeriod from "./RoomPeriod";
 import RoomBlocks from "./RoomBlocks";
 import RoomBooking from "./RoomBooking";
 import RoomTimetable, { campusToday, periodLabel } from "./RoomTimetable";
+import { toast } from "sonner";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Building2,
+  CalendarCheck,
+  Pencil,
+  Plus,
+  Search,
+  SearchX,
+  Trash2,
+  TriangleAlert,
+  Users,
+} from "lucide-react";
+import PageHeader from "@/components/PageHeader";
+import FilterBar from "@/components/FilterBar";
+import FilterChips from "@/components/FilterChips";
+import EmptyState from "@/components/EmptyState";
+import ErrorState from "@/components/ErrorState";
+import ListSkeleton from "@/components/ListSkeleton";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Field, SelectField } from "@/components/FormField";
+import { cn } from "@/lib/utils";
+
+const emptyFilters = { capaciteMin: "", equipement: "", batiment: "", accessiblePmr: "", debut: "", fin: "" };
 
 function equipmentList(room) {
   return room.equipements.map((item) => equipment[item] || item).join(", ") || "Aucun équipement renseigné";
@@ -17,13 +45,12 @@ function equipmentList(room) {
 export default function RoomCatalog({ token, endSession, canManage, teacher, showMine, readOnly = false }) {
   // Les techniciens consultent les salles sans réserver (SC-50).
   const canBook = !canManage && !readOnly;
-  const [filters, setFilters] = useState({ capaciteMin: "", equipement: "", batiment: "", accessiblePmr: "", debut: "", fin: "" });
+  const [filters, setFilters] = useState(emptyFilters);
   const [search, setSearch] = useState("");
   const [id, setId] = useState(null);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState(null);
   const [mode, setMode] = useState(null);
-  const [notice, setNotice] = useState("");
   const [bookingRoom, setBookingRoom] = useState(null);
   const [scheduleDate, setScheduleDate] = useState(campusToday);
   const [scheduleRevision, setScheduleRevision] = useState(0);
@@ -44,15 +71,23 @@ export default function RoomCatalog({ token, endSession, canManage, teacher, sho
     return () => controller.abort();
   }, [path, revision, token, endSession]);
 
-  function searchRooms(event) {
-    event.preventDefault();
-    const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+  function runSearch(nextFilters) {
+    const query = new URLSearchParams(Object.entries(nextFilters).filter(([, value]) => value));
     setSearch(query.size ? "?" + query : "");
     setRevision((value) => value + 1);
   }
 
+  function searchRooms(event) {
+    event.preventDefault();
+    runSearch(filters);
+  }
+
+  function resetFilters(next = emptyFilters) {
+    setFilters(next);
+    runSearch(next);
+  }
+
   function openRoom(room) {
-    setNotice("");
     setScheduleDate(new URLSearchParams(search).get("debut")?.slice(0, 10) || campusToday());
     setId(room.id);
   }
@@ -63,143 +98,201 @@ export default function RoomCatalog({ token, endSession, canManage, teacher, sho
       period={{ debut: applied.get("debut") || "", fin: applied.get("fin") || "" }}
       cancel={() => setBookingRoom(null)} done={(booking, series) => {
         const when = booking.salle + " le " + periodLabel(booking.debut, booking.fin);
-        setNotice(series
+        setScheduleDate(booking.debut.slice(0, 10));
+        setId(booking.salleId);
+        setBookingRoom(null);
+        setRevision(value => value + 1);
+        toast.success(series
           ? "Série enregistrée pour " + booking.salle + " : " + series.reservees.length + " date(s) réservée(s)"
             + (series.ignorees.length ? ", " + series.ignorees.length + " ignorée(s)" : "")
             + ". Le récapitulatif vous a été envoyé par e-mail."
           : booking.statut === "EN_ATTENTE"
           ? "Demande enregistrée pour " + when + ". Elle attend la validation d’un administrateur : " + booking.motif
           : "Réservation confirmée pour " + when + ".");
-        setScheduleDate(booking.debut.slice(0, 10));
-        setId(booking.salleId);
-        setBookingRoom(null);
-        setRevision(value => value + 1);
       }} />;
   }
 
   if (mode && canManage) {
     return <RoomEditor mode={mode} room={mode === "create" ? null : current?.data} token={token} endSession={endSession}
       cancel={() => setMode(null)} done={(room) => {
-        setNotice(mode === "delete" ? "Salle supprimée." : "Salle enregistrée.");
         setId(room?.id ?? null);
         setMode(null);
         setRevision((value) => value + 1);
+        toast.success(mode === "delete" ? "Salle supprimée." : "Salle enregistrée.");
       }} />;
   }
 
   const hasRooms = id === null && current?.data?.length > 0;
+  const chips = [];
+  if (filters.debut || filters.fin) {
+    const start = filters.debut ? filters.debut.replace("T", " ").slice(0, 16) : "…";
+    const end = filters.fin ? filters.fin.replace("T", " ").slice(0, 16) : "…";
+    chips.push({ key: "periode", label: "Créneau : " + start + " → " + end,
+      onRemove: () => resetFilters({ ...filters, debut: "", fin: "" }) });
+  }
+  if (filters.batiment) chips.push({ key: "batiment", label: "Bâtiment : " + filters.batiment,
+    onRemove: () => resetFilters({ ...filters, batiment: "" }) });
+  if (filters.accessiblePmr) chips.push({ key: "pmr", label: "PMR : " + (filters.accessiblePmr === "true" ? "accessible" : "non accessible"),
+    onRemove: () => resetFilters({ ...filters, accessiblePmr: "" }) });
+  if (filters.capaciteMin) chips.push({ key: "capacite", label: "Capacité : " + filters.capaciteMin + "+",
+    onRemove: () => resetFilters({ ...filters, capaciteMin: "" }) });
+  if (filters.equipement) chips.push({ key: "equipement", label: "Équipement : " + (equipment[filters.equipement] || filters.equipement),
+    onRemove: () => resetFilters({ ...filters, equipement: "" }) });
+
+  const filterControls = <div className="grid gap-3 lg:grid-cols-6 lg:items-end">
+    <div className="min-w-0 lg:col-span-2">
+      <RoomPeriod bookable value={filters} onChange={setFilters} />
+    </div>
+    <Field label="Bâtiment">
+      <Input maxLength={100} className="h-10" value={filters.batiment}
+        onChange={(e) => setFilters({ ...filters, batiment: e.target.value })} />
+    </Field>
+    <Field label="Accessibilité PMR">
+      <SelectField value={filters.accessiblePmr} onChange={(value) => setFilters({ ...filters, accessiblePmr: value })}
+        options={[["true", "Accessible"], ["false", "Non accessible"]]} placeholder="Toutes les salles" />
+    </Field>
+    <Field label="Capacité minimale">
+      <Input type="number" min="1" max="2147483647" step="1" placeholder="Nombre de places" className="h-10"
+        value={filters.capaciteMin} onChange={(e) => setFilters({ ...filters, capaciteMin: e.target.value })} />
+    </Field>
+    <Field label="Équipement">
+      <SelectField value={filters.equipement} onChange={(value) => setFilters({ ...filters, equipement: value })}
+        options={Object.entries(equipment)} placeholder="Tous les équipements" />
+    </Field>
+    <Button type="submit" className="min-h-10 lg:col-span-6 lg:w-fit">
+      <Search className="size-4" aria-hidden="true" />Rechercher
+    </Button>
+  </div>;
 
   return (
-    <section className="dashboard catalog">
-      <div className="dash-head">
-        <h1>{id === null ? "Catalogue des salles" : "Fiche de salle"}</h1>
-        {canBook && <button className="secondary" onClick={showMine}>Mes réservations</button>}
-        {canManage && id === null && <button className="primary" onClick={() => setMode("create")}>Ajouter une salle</button>}
-      </div>
-      {id === null && <p className="room-hours">{canManage
-        ? "Ouvrez une salle pour la modifier, consulter son planning ou la bloquer pour maintenance."
-        : readOnly ? "Consultez les salles, leurs équipements et leur planning."
-        : "Indiquez d’abord votre créneau : seules les salles libres s’affichent. Ouvrez ensuite une salle pour voir son planning, ou réservez-la directement."}</p>}
-      {notice && <p role="status">{notice}</p>}
-      {id === null ? (
-        <form className="filters" onSubmit={searchRooms}>
-          {/* « Quand ? » d'abord : c'est la première question de qui cherche une salle. */}
-          <RoomPeriod bookable value={filters} onChange={setFilters} />
-          <label>Bâtiment
-            <input maxLength={100} value={filters.batiment} onChange={(e) => setFilters({ ...filters, batiment: e.target.value })} />
-          </label>
-          <label>Accessibilité PMR
-            <select value={filters.accessiblePmr} onChange={(e) => setFilters({ ...filters, accessiblePmr: e.target.value })}>
-              <option value="">Toutes les salles</option><option value="true">Accessible</option><option value="false">Non accessible</option>
-            </select>
-          </label>
-          <label>Capacité minimale
-            <input type="number" min="1" max="2147483647" step="1" placeholder="Nombre de places"
-              value={filters.capaciteMin} onChange={(e) => setFilters({ ...filters, capaciteMin: e.target.value })} />
-          </label>
-          <label>Équipement
-            <select value={filters.equipement} onChange={(e) => setFilters({ ...filters, equipement: e.target.value })}>
-              <option value="">Tous les équipements</option>
-              {Object.entries(equipment).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-            </select>
-          </label>
-          <button className="primary">Rechercher</button>
+    <div className="grid gap-5">
+      <PageHeader
+        title={id === null ? "Catalogue des salles" : "Fiche de salle"}
+        subtitle={id === null ? (canManage
+          ? "Ouvrez une salle pour la modifier, consulter son planning ou la bloquer pour maintenance."
+          : readOnly ? "Consultez les salles, leurs équipements et leur planning."
+          : "Indiquez d’abord votre créneau : seules les salles libres s’affichent. Ouvrez ensuite une salle pour voir son planning, ou réservez-la directement.") : null}
+        actions={<>
+          {canBook && <Button variant="outline" className="min-h-10" onClick={showMine}>
+            <CalendarCheck className="size-4" aria-hidden="true" />Mes réservations
+          </Button>}
+          {canManage && id === null && <Button className="min-h-10" onClick={() => setMode("create")}>
+            <Plus className="size-4" aria-hidden="true" />Ajouter une salle
+          </Button>}
+          {id !== null && <Button variant="outline" className="min-h-10" onClick={() => setId(null)}>
+            <ArrowLeft className="size-4" aria-hidden="true" />Retour aux résultats
+          </Button>}
+        </>}
+      />
+
+      {id === null && (
+        <form onSubmit={searchRooms} className="grid gap-3">
+          <FilterBar activeCount={chips.length} onClear={() => resetFilters()} onApply={() => runSearch(filters)}>
+            {filterControls}
+          </FilterBar>
+          <FilterChips chips={chips} onClearAll={() => resetFilters()} />
         </form>
-      ) : <button className="link-btn" onClick={() => setId(null)}>Retour aux résultats</button>}
-      <div className={hasRooms ? "catalog-results" : "list-panel"} aria-live="polite">
-        {!current ? <p>Chargement…</p> : current.error ? (
-          <>
-            <p className="notice error" role="alert">{current.error}</p>
-            <button className="secondary" onClick={() => setRevision((value) => value + 1)}>Réessayer</button>
-          </>
+      )}
+
+      <div aria-live="polite">
+        {!current ? (
+          id === null ? <ListSkeleton rows={4} /> : <div className="grid gap-3 rounded-xl border bg-card p-5">
+            <Skeleton className="h-7 w-48" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-40 w-full" />
+          </div>
+        ) : current.error ? (
+          <ErrorState message={current.error} onRetry={() => setRevision((value) => value + 1)} />
         ) : id !== null ? (
-          <>
-            <h2>{current.data.nom}</h2>
-            <dl>
-              <dt>Bâtiment</dt><dd>{current.data.batiment || "À renseigner"}</dd>
-              <dt>Accessibilité PMR</dt><dd>{current.data.accessiblePmr == null ? "À renseigner" : current.data.accessiblePmr ? "Accessible" : "Non accessible"}</dd>
-              <dt>Capacité</dt><dd>{current.data.capacite} places</dd>
-              <dt>Équipements</dt><dd>{equipmentList(current.data)}</dd>
-              <dt>Réservation</dt><dd>{current.data.validationRequise ? "Soumise à validation administrative" : "Confirmation immédiate"}</dd>
-            </dl>
-            {/* SC-52 : incidents ouverts sur la salle, visibles avant de réserver. */}
-            {!!current.data.incidents?.length && <div className="notice error" role="status">
-              <strong>Incident{current.data.incidents.length > 1 ? "s" : ""} en cours sur cette salle</strong>
-              <ul className="incident-history">{current.data.incidents.map(a => <li key={a.reference}>
-                {incidentWarning(a)} ({a.reference})</li>)}</ul>
-            </div>}
-            {canManage ? <div className="action-group">
-              <button className="secondary" onClick={() => setMode("edit")}>Modifier</button>
-              <button className="secondary" onClick={() => setMode("delete")}>Supprimer</button>
-            </div> : canBook && <div className="action-group">
-              <button className="primary" onClick={() => setBookingRoom(current.data)}>Réserver cette salle</button>
-            </div>}
+          <div className="grid gap-4">
+            <Card className="gap-4 rounded-xl p-5 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <h2 className="m-0 text-xl font-semibold">{current.data.nom}</h2>
+                {canManage ? <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" className="min-h-10" onClick={() => setMode("edit")}>
+                    <Pencil className="size-4" aria-hidden="true" />Modifier
+                  </Button>
+                  <Button variant="destructive" className="min-h-10" onClick={() => setMode("delete")}>
+                    <Trash2 className="size-4" aria-hidden="true" />Supprimer
+                  </Button>
+                </div> : canBook && <div className="flex flex-wrap gap-2">
+                  <Button className="min-h-10" onClick={() => setBookingRoom(current.data)}>Réserver cette salle</Button>
+                </div>}
+              </div>
+              <dl className="m-0 grid gap-3 text-sm sm:grid-cols-2">
+                <div><dt className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Bâtiment</dt>
+                  <dd className="m-0 mt-0.5 font-medium">{current.data.batiment || "À renseigner"}</dd></div>
+                <div><dt className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Accessibilité PMR</dt>
+                  <dd className="m-0 mt-0.5 font-medium">{current.data.accessiblePmr == null ? "À renseigner" : current.data.accessiblePmr ? "Accessible" : "Non accessible"}</dd></div>
+                <div><dt className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Capacité</dt>
+                  <dd className="m-0 mt-0.5 font-medium">{current.data.capacite} places</dd></div>
+                <div><dt className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Équipements</dt>
+                  <dd className="m-0 mt-0.5 font-medium">{equipmentList(current.data)}</dd></div>
+                <div className="sm:col-span-2"><dt className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Réservation</dt>
+                  <dd className="m-0 mt-0.5 font-medium">{current.data.validationRequise ? "Soumise à validation administrative" : "Confirmation immédiate"}</dd></div>
+              </dl>
+              {/* SC-52 : incidents ouverts sur la salle, visibles avant de réserver. */}
+              {!!current.data.incidents?.length && <div role="status" className="rounded-xl border border-red-200 border-l-4 border-l-red-600 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+                <strong className="flex items-center gap-1.5"><TriangleAlert className="size-4" aria-hidden="true" />
+                  Incident{current.data.incidents.length > 1 ? "s" : ""} en cours sur cette salle</strong>
+                <ul className="m-0 mt-2 list-disc space-y-1 pl-5">{current.data.incidents.map(a => <li key={a.reference}>
+                  {incidentWarning(a)} ({a.reference})</li>)}</ul>
+              </div>}
+            </Card>
             <RoomTimetable roomId={id} date={scheduleDate} setDate={setScheduleDate} token={token}
               revision={scheduleRevision} endSession={endSession} />
             {canManage && <RoomBlocks key={id} roomId={id} token={token} endSession={endSession}
               onChange={() => setScheduleRevision(n => n + 1)} />}
-          </>
+          </div>
         ) : current.data.length === 0 ? (
-          <p>{search ? "Aucune salle ne correspond à ces critères." : "Aucune salle dans le catalogue."}</p>
+          search
+            ? <EmptyState icon={SearchX} title="Aucune salle ne correspond à ces critères."
+              description="Modifiez le créneau ou les filtres, puis relancez la recherche."
+              action={<Button variant="outline" onClick={() => resetFilters()}>Effacer les filtres</Button>} />
+            : <EmptyState icon={Building2} title="Aucune salle dans le catalogue." />
         ) : (
-          <ul className="room-results" aria-label="Salles correspondant à la recherche">
+          <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3" aria-label="Salles correspondant à la recherche">
             {current.data.map((room) => (
-              <li key={room.id}>
-                <button type="button" className="room-card" aria-label={room.nom}
-                  aria-describedby={"room-info-" + room.id}
+              <li key={room.id} className="flex flex-col rounded-xl border bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
+                <button type="button"
+                  className="flex flex-1 flex-col gap-3 rounded-t-xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={room.nom} aria-describedby={"room-info-" + room.id}
                   onClick={() => openRoom(room)}>
-                  <span className="room-card-building">
-                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21h16M6 21V4h10v17m0-12h3v12M9 8h1m2 0h1m-4 4h1m2 0h1m-4 9v-5h4v5"/></svg>
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                    <Building2 className="size-4" aria-hidden="true" />
                     {room.batiment ? "Bâtiment · " + room.batiment : "Bâtiment à renseigner"}
                   </span>
-                  <span className="room-card-title">{room.nom}</span>
-                  <span className="room-card-arrow" aria-hidden="true">↗</span>
-                  <span className="room-card-info" id={"room-info-" + room.id}>
-                    <span className="room-card-capacity">
-                      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 13V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v8M4 13h14v4H4zm2 4v4m10-4v4"/></svg>
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="text-base font-semibold">{room.nom}</span>
+                    <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </span>
+                  <span id={"room-info-" + room.id} className="grid gap-2">
+                    <span className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                      <Users className="size-4" aria-hidden="true" />
                       {room.capacite} {room.capacite === 1 ? "place" : "places"}
                     </span>
-                    <span className="room-card-equipment">
+                    <span className="flex flex-wrap gap-1.5">
                       {room.equipements.length ? room.equipements.map((item) => (
-                        <span className="equipment-tag" key={item}>{equipment[item] || item}</span>
-                      )) : <span>Aucun équipement renseigné</span>}
+                        <span className="rounded-md border bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground" key={item}>{equipment[item] || item}</span>
+                      )) : <span className="text-xs text-muted-foreground">Aucun équipement renseigné</span>}
+                      {room.validationRequise && <span className="rounded-md border bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground">Sur validation</span>}
                     </span>
-                    {room.validationRequise && <span className="equipment-tag">Sur validation</span>}
-                    {room.incidents?.map(a => <span className="status REFUSEE" key={a.reference}>⚠ {incidentWarning(a)}</span>)}
+                    {room.incidents?.map(a => <span key={a.reference}
+                      className="inline-flex w-fit items-center gap-1.5 rounded-full border border-status-danger-bar/30 bg-status-danger-bg px-2.5 py-0.5 text-xs font-semibold text-status-danger-fg">
+                      <TriangleAlert className="size-3" aria-hidden="true" />{incidentWarning(a)}</span>)}
                   </span>
                 </button>
-                {/* Les actions sont posées dans le bas de la carte (voir .room-actions). */}
-                {canBook && <div className="room-actions">
-                  <button className="primary book-room" aria-label={"Réserver " + room.nom} onClick={() => setBookingRoom(room)}>
+                {canBook && <div className={cn("flex flex-wrap gap-2 border-t px-4 py-3")}>
+                  <Button className="min-h-10 flex-1" aria-label={"Réserver " + room.nom} onClick={() => setBookingRoom(room)}>
                     {room.prioriteEnseignantRequise ? "Réserver en priorité" : "Réserver"}
-                  </button>
-                  <button className="secondary" aria-label={"Planning de " + room.nom} onClick={() => openRoom(room)}>Planning</button>
+                  </Button>
+                  <Button variant="outline" className="min-h-10" aria-label={"Planning de " + room.nom} onClick={() => openRoom(room)}>Planning</Button>
                 </div>}
               </li>
             ))}
           </ul>
         )}
       </div>
-    </section>
+    </div>
   );
 }

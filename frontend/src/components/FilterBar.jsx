@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
  * `children` est rendu dans les deux emplacements : utilisez des contrôles contrôlés
  * (state React), sans id dupliqué.
  */
-export default function FilterBar({ children, activeCount = 0, onClear, title = "Filtres", className }) {
+export default function FilterBar({ children, activeCount = 0, onClear, onApply, title = "Filtres", className }) {
   const [open, setOpen] = useState(false);
   return (
     <div className={className}>
@@ -47,12 +47,22 @@ export default function FilterBar({ children, activeCount = 0, onClear, title = 
             </DialogDescription>
           </DialogHeader>
           <div className={cn("grid gap-4")}>{children}</div>
-          {onClear && (
+          {(onClear || onApply) && (
             <div className="flex justify-between gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={onClear}>
-                Réinitialiser
-              </Button>
-              <Button type="button" size="sm" onClick={() => setOpen(false)}>
+              {onClear && (
+                <Button type="button" variant="ghost" size="sm" onClick={onClear}>
+                  Réinitialiser
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                className="ml-auto"
+                onClick={() => {
+                  onApply?.();
+                  setOpen(false);
+                }}
+              >
                 Appliquer
               </Button>
             </div>

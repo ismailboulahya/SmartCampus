@@ -2,6 +2,19 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { equipment } from "./roomEquipment";
 import { campusDateTime, incidentPriorities, incidentStatus, incidentTypes } from "./incidentLabels";
+import { toast } from "sonner";
+import { FileWarning, History, Loader2, Send } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
+import StatusBadge from "@/components/StatusBadge";
+import EmptyState from "@/components/EmptyState";
+import ErrorState from "@/components/ErrorState";
+import ListSkeleton from "@/components/ListSkeleton";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Field, SelectField } from "@/components/FormField";
+import { statusTone } from "@/lib/status";
+import { cn } from "@/lib/utils";
 
 const emptyForm = { salleId: "", type: "EQUIPEMENT", equipement: "", priorite: "MOYEN", description: "" };
 
@@ -13,12 +26,12 @@ export default function MyIncidents({ token, endSession, initialRoomId }) {
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [history, setHistory] = useState({});
 
   useEffect(() => {
     const controller = new AbortController();
     const options = { token, signal: controller.signal };
+    setError("");
     Promise.all([api("/incidents", options), api("/salles", options)])
       .then(([mine, catalog]) => {
         if (!controller.signal.aborted) { setItems(mine); setRooms(catalog); }
@@ -31,27 +44,32 @@ export default function MyIncidents({ token, endSession, initialRoomId }) {
     return () => controller.abort();
   }, [token, revision, endSession]);
 
+  function retry() {
+    setError("");
+    setItems(null);
+    setRevision(n => n + 1);
+  }
+
   const room = rooms.find(r => String(r.id) === form.salleId);
 
   async function submit(event) {
     event.preventDefault();
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       const reply = await api("/incidents", {
         method: "POST", token,
         body: { ...form, salleId: Number(form.salleId), equipement: form.equipement || null },
       });
       const ref = reply.incident.reference;
-      setNotice(reply.doublon
+      toast.success(reply.doublon
         ? "Ce problème est déjà signalé (" + ref + ") et sera traité : inutile de le signaler à nouveau."
         : "Signalement " + ref + " enregistré. Vous recevrez un e-mail à chaque étape.");
       if (!reply.doublon) setForm({ ...emptyForm, salleId: form.salleId });
       setRevision(n => n + 1);
     } catch (err) {
       if (err.status === 401) endSession("Votre session a expiré. Reconnectez-vous.");
-      else setError(err.message);
+      else { setError(err.message); toast.error(err.message); }
     } finally { setBusy(false); }
   }
 
@@ -62,70 +80,92 @@ export default function MyIncidents({ token, endSession, initialRoomId }) {
       setHistory(h => ({ ...h, [id]: entries }));
     } catch (err) {
       if (err.status === 401) endSession("Votre session a expiré. Reconnectez-vous.");
-      else setError(err.message);
+      else { setError(err.message); toast.error(err.message); }
     }
   }
 
-  return <section className="dashboard reservations-page">
-    <div className="dash-head"><h1>Signalements</h1></div>
-    <p className="room-hours">Une panne, un équipement abîmé ou un problème dans une salle ? Signalez-le : un administrateur
-      le confie à un technicien et vous êtes prévenu à chaque étape.</p>
-    {notice && <p className="notice" role="status">{notice}</p>}
-    {error && <p className="notice error" role="alert">{error}</p>}
+  return <div className="grid gap-5">
+    <PageHeader title="Signalements"
+      subtitle="Une panne, un équipement abîmé ou un problème dans une salle ? Signalez-le : un administrateur le confie à un technicien et vous êtes prévenu à chaque étape." />
+    {error && <ErrorState message={error} onRetry={retry} compact />}
 
-    <form className="card incident-form" onSubmit={submit} onChange={() => setError("")}>
-      <h2>Signaler un incident</h2>
-      <div className="pair">
-        <label>Salle
-          <select required value={form.salleId}
-            onChange={e => setForm({ ...form, salleId: e.target.value, equipement: "" })}>
-            <option value="">Choisir une salle</option>
-            {rooms.map(r => <option key={r.id} value={r.id}>{r.nom}{r.batiment && " · " + r.batiment}</option>)}
-          </select>
-        </label>
-        <label>Type d’incident
-          <select required value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>
-            {Object.entries(incidentTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
-        </label>
-      </div>
-      <div className="pair">
-        <label>Équipement concerné (facultatif)
-          <select value={form.equipement} disabled={!room} onChange={e => setForm({ ...form, equipement: e.target.value })}>
-            <option value="">Aucun en particulier</option>
-            {room?.equipements.map(key => <option key={key} value={key}>{equipment[key] || key}</option>)}
-          </select>
-        </label>
-        <label>Priorité proposée
-          <select required value={form.priorite} onChange={e => setForm({ ...form, priorite: e.target.value })}>
-            {Object.entries(incidentPriorities).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
-        </label>
-      </div>
-      <label>Description
-        <textarea required minLength={10} maxLength={1000} rows={4} value={form.description}
-          placeholder="Ex. : le vidéoprojecteur ne s’allume plus depuis ce matin."
-          onChange={e => setForm({ ...form, description: e.target.value })} />
-      </label>
-      <div className="action-group"><button className="primary" disabled={busy}>
-        {busy ? "Envoi…" : "Envoyer le signalement"}</button></div>
-    </form>
+    <Card className="gap-0 rounded-xl shadow-sm">
+      <CardHeader className="border-b px-5 py-4">
+        <CardTitle className="flex items-center gap-2 text-base font-semibold">
+          <Send className="size-4 text-brand-600" aria-hidden="true" />Signaler un incident
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="px-5 py-5">
+        <form className="grid gap-4" onSubmit={submit} onChange={() => setError("")}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Salle">
+              <SelectField required value={form.salleId}
+                onChange={value => setForm({ ...form, salleId: value, equipement: "" })}
+                placeholder="Choisir une salle"
+                options={rooms.map(r => [r.id, r.nom + (r.batiment ? " · " + r.batiment : "")])} />
+            </Field>
+            <Field label="Type d’incident">
+              <SelectField required value={form.type} onChange={value => setForm({ ...form, type: value })}
+                options={Object.entries(incidentTypes)} />
+            </Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Équipement concerné (facultatif)">
+              <SelectField value={form.equipement} disabled={!room}
+                onChange={value => setForm({ ...form, equipement: value })}
+                placeholder="Aucun en particulier"
+                options={(room?.equipements || []).map(key => [key, equipment[key] || key])} />
+            </Field>
+            <Field label="Priorité proposée">
+              <SelectField required value={form.priorite} onChange={value => setForm({ ...form, priorite: value })}
+                options={Object.entries(incidentPriorities)} />
+            </Field>
+          </div>
+          <Field label="Description">
+            <Textarea required minLength={10} maxLength={1000} rows={4} value={form.description}
+              placeholder="Ex. : le vidéoprojecteur ne s’allume plus depuis ce matin."
+              onChange={e => setForm({ ...form, description: e.target.value })} />
+          </Field>
+          <div>
+            <Button type="submit" className="min-h-10" disabled={busy}>
+              {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Send className="size-4" aria-hidden="true" />}
+              {busy ? "Envoi…" : "Envoyer le signalement"}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
 
-    <h2>Mes signalements</h2>
-    {items === null ? !error && <p>Chargement…</p> : items.length === 0 ? <p>Aucun signalement pour l’instant.</p> :
-      <ul className="room-results">{items.map(i => <li className="list-panel" key={i.id}>
-        <p className="home-space">{i.reference} · {campusDateTime(i.dateDeclaration)}</p>
-        <h2>{i.salle}</h2>
-        <p>{i.batiment}</p>
-        <p>{incidentTypes[i.type]}{i.equipement && " · " + (equipment[i.equipement] || i.equipement)}
-          {" · Priorité : "}{incidentPriorities[i.priorite]}</p>
-        <p><span className={"status incident-" + i.statut}>{incidentStatus[i.statut]}</span></p>
-        <p>{i.description}</p>
-        {i.motif && <p><strong>{i.statut === "REJETE" ? "Motif : " : "Intervention : "}</strong>{i.motif}</p>}
-        <button className="link-btn" onClick={() => toggleHistory(i.id)}>
-          {history[i.id] ? "Masquer l’historique" : "Voir l’historique"}</button>
-        {history[i.id] && <ul className="incident-history">{history[i.id].map((h, n) => <li key={n}>
-          {campusDateTime(h.dateAction)} · {incidentStatus[h.statut]}{h.note && " — " + h.note}</li>)}</ul>}
-      </li>)}</ul>}
-  </section>;
+    <h2 className="m-0 text-lg font-semibold">Mes signalements</h2>
+    {items === null ? !error && <ListSkeleton rows={3} /> : items.length === 0
+      ? <EmptyState icon={FileWarning} title="Aucun signalement pour l’instant."
+        description="Signalez un incident avec le formulaire ci-dessus." />
+      : <ul className="m-0 grid list-none gap-3 p-0">
+        {items.map(i => <li key={i.id}
+          className={cn("rounded-xl border border-l-4 bg-card shadow-sm", statusTone(i.statut).bar)}>
+          <div className="grid gap-2 p-4">
+            <p className="m-0 text-xs font-medium tracking-wider text-muted-foreground uppercase">{i.reference} · {campusDateTime(i.dateDeclaration)}</p>
+            <h3 className="m-0 text-base font-semibold">{i.salle}{i.batiment && <span className="font-normal text-muted-foreground"> · {i.batiment}</span>}</h3>
+            <p className="m-0 text-sm text-muted-foreground">{incidentTypes[i.type]}{i.equipement && " · " + (equipment[i.equipement] || i.equipement)}
+              {" · Priorité : "}{incidentPriorities[i.priorite]}</p>
+            <div className="flex flex-wrap gap-1.5">
+              <StatusBadge value={i.statut} label={incidentStatus[i.statut]} />
+              <StatusBadge value={i.priorite} />
+            </div>
+            <p className="m-0 text-sm">{i.description}</p>
+            {i.motif && <p className="m-0 text-sm"><strong>{i.statut === "REJETE" ? "Motif : " : "Intervention : "}</strong>{i.motif}</p>}
+            <div>
+              <Button type="button" variant="ghost" size="sm" className="h-9 px-2" onClick={() => toggleHistory(i.id)}>
+                <History className="size-4" aria-hidden="true" />
+                {history[i.id] ? "Masquer l’historique" : "Voir l’historique"}
+              </Button>
+            </div>
+            {history[i.id] && <ul className="m-0 grid list-none gap-1.5 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+              {history[i.id].map((h, n) => <li key={n}>
+                {campusDateTime(h.dateAction)} · {incidentStatus[h.statut]}{h.note && " — " + h.note}</li>)}
+            </ul>}
+          </div>
+        </li>)}
+      </ul>}
+  </div>;
 }

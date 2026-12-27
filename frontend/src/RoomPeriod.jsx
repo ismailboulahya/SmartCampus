@@ -1,3 +1,6 @@
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/FormField";
+
 const bookingHint = "Choisissez un créneau le même jour, entre 8 h et 12 h ou entre 14 h et 18 h.";
 
 export function periodError({ debut, fin }, bookable) {
@@ -15,15 +18,19 @@ export function periodError({ debut, fin }, bookable) {
 
 export default function RoomPeriod({ value, onChange, required = false, bookable = false }) {
   return (
-    <fieldset className="room-period">
-      <legend>Créneau · heure du campus</legend>
-      {bookable && <p className="room-hours">Salles réservables de 8 h à 12 h et de 14 h à 18 h.</p>}
-      <div className="pair">
-        <label>Début<input type="datetime-local" name="debut" value={value.debut}
-          required={required || Boolean(value.fin)} onChange={(e) => onChange({ ...value, debut: e.target.value })} /></label>
-        <label>Fin<input type="datetime-local" name="fin" value={value.fin} min={value.debut || undefined}
-          required={required || Boolean(value.debut)} onChange={(e) => onChange({ ...value, fin: e.target.value })}
-          ref={(input) => input?.setCustomValidity(periodError(value, bookable))} /></label>
+    <fieldset className="grid min-w-0 gap-3">
+      <legend className="mb-1 text-sm font-semibold">Créneau · heure du campus</legend>
+      {bookable && <p className="m-0 text-sm text-muted-foreground">Salles réservables de 8 h à 12 h et de 14 h à 18 h.</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Début">
+          <Input type="datetime-local" name="debut" value={value.debut} className="h-10"
+            required={required || Boolean(value.fin)} onChange={(e) => onChange({ ...value, debut: e.target.value })} />
+        </Field>
+        <Field label="Fin">
+          <Input type="datetime-local" name="fin" value={value.fin} min={value.debut || undefined} className="h-10"
+            required={required || Boolean(value.debut)} onChange={(e) => onChange({ ...value, fin: e.target.value })}
+            ref={(input) => input?.setCustomValidity(periodError(value, bookable))} />
+        </Field>
       </div>
     </fieldset>
   );

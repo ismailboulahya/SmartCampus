@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
+import { CalendarClock } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Field } from "@/components/FormField";
+import { cn } from "@/lib/utils";
 
 export function periodLabel(debut, fin) {
   const [date, start] = debut.split("T");
@@ -11,6 +17,14 @@ const labels = {
   RESERVE_ETUDIANT: "Réservé · étudiant",
   RESERVE_ENSEIGNANT: "Réservé · enseignant",
   BLOQUE: "Bloqué",
+};
+
+// Classes complètes par état (jamais de nom de classe construit par concaténation).
+const slotTones = {
+  LIBRE: { bar: "border-l-status-success-bar", dot: "bg-status-success-bar", text: "text-status-success-fg" },
+  RESERVE_ETUDIANT: { bar: "border-l-status-info-bar", dot: "bg-status-info-bar", text: "text-status-info-fg" },
+  RESERVE_ENSEIGNANT: { bar: "border-l-status-info-bar", dot: "bg-status-info-bar", text: "text-status-info-fg" },
+  BLOQUE: { bar: "border-l-status-danger-bar", dot: "bg-status-danger-bar", text: "text-status-danger-fg" },
 };
 
 export function campusToday() {
@@ -56,16 +70,37 @@ export default function RoomTimetable({ roomId, date, setDate, token, revision, 
     return () => { controller?.abort(); clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, [date, path, revision, token, endSession]);
 
-  return <section className="room-timetable" aria-labelledby="schedule-title">
-    <h3 id="schedule-title">Emploi du temps de la salle</h3>
-    {setDate && <label>Jour du planning<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>}
-    {date && (!current ? <p>Chargement…</p> : current.error ? <p role="alert">{current.error}</p> :
-      <table><caption>Créneaux en heure du campus</caption>
-        <thead><tr><th scope="col">Horaire</th><th scope="col">Occupation</th></tr></thead>
-        <tbody>{current.slots.map(slot => <tr key={slot.debut}>
-          <td>{slot.debut.slice(11, 16)} – {slot.fin.slice(11, 16)}</td>
-          <td><span className={"slot-state " + slot.etat.toLowerCase()}>{labels[slot.etat]}</span></td>
-        </tr>)}</tbody>
-      </table>)}
-  </section>;
+  return <Card className="mt-2 gap-0 rounded-lg p-5 shadow-sm" aria-labelledby="schedule-title">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <h3 id="schedule-title" className="m-0 flex items-center gap-2 text-base font-semibold">
+        <CalendarClock className="size-4 text-muted-foreground" aria-hidden="true" />
+        Emploi du temps de la salle
+      </h3>
+      {setDate && <Field label="Jour du planning" className="w-full sm:w-44">
+        <Input type="date" value={date} className="h-10" onChange={e => setDate(e.target.value)} />
+      </Field>}
+    </div>
+    {date && (!current
+      ? <div className="mt-4 grid gap-2" role="status" aria-label="Chargement en cours">
+        {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-md" />)}
+      </div>
+      : current.error
+        ? <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">{current.error}</p>
+        : <div className="mt-4">
+          <p className="m-0 mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">Créneaux en heure du campus</p>
+          <ul className="m-0 grid list-none gap-2 p-0" aria-label="Créneaux de la journée">
+            {current.slots.map(slot => {
+              const tone = slotTones[slot.etat] || slotTones.LIBRE;
+              return <li key={slot.debut}
+                className={cn("flex items-center justify-between gap-3 rounded-lg border border-l-4 bg-card px-3 py-2.5 text-sm", tone.bar)}>
+                <span className="font-mono font-medium tabular-nums">{slot.debut.slice(11, 16)} – {slot.fin.slice(11, 16)}</span>
+                <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", tone.text)}>
+                  <span aria-hidden="true" className={cn("size-1.5 rounded-full", tone.dot)} />
+                  {labels[slot.etat]}
+                </span>
+              </li>;
+            })}
+          </ul>
+        </div>)}
+  </Card>;
 }

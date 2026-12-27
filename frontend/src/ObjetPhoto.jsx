@@ -14,5 +14,7 @@ export default function ObjetPhoto({ id, token, alt, version }) {
       .catch(() => {});
     return () => { controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [id, token, version]);
-  return url ? <img className="objet-photo" src={url} alt={alt} /> : <div className="objet-photo placeholder" aria-hidden="true" />;
+  return url
+    ? <img className="aspect-[4/3] w-full rounded-lg border bg-muted object-cover" src={url} alt={alt} />
+    : <div className="aspect-[4/3] w-full animate-pulse rounded-lg border bg-muted" aria-hidden="true" />;
 }
