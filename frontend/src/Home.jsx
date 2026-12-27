@@ -47,21 +47,18 @@ function Meter({ label, value, max, text }) {
   </div>;
 }
 
-function Shortcut({ title, text, onClick, primary, icon: Icon }) {
+function Shortcut({ title, text, onClick, icon: Icon }) {
   return <button
     type="button"
     onClick={onClick}
-    className={cn(
-      "flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]",
-      primary ? "border-brand-600 bg-brand-600 text-white" : "border-border bg-card hover:border-brand-400",
-    )}
+    className="flex w-full items-start gap-3 rounded-lg border border-border bg-card p-3 text-left transition-all hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]"
   >
-    {Icon && <Icon className={cn("mt-0.5 size-5 shrink-0", primary ? "text-white" : "text-brand-600")} aria-hidden="true" />}
+    {Icon && <Icon className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden="true" />}
     <span className="grid min-w-0 gap-0.5">
       <strong className="text-sm font-semibold">{title}</strong>
-      <span className={cn("text-xs", primary ? "text-brand-100" : "text-muted-foreground")}>{text}</span>
+      <span className="text-xs text-muted-foreground">{text}</span>
     </span>
-    <ArrowRight className={cn("ml-auto mt-0.5 size-4 shrink-0", primary ? "text-white/80" : "text-muted-foreground")} aria-hidden="true" />
+    <ArrowRight className="ml-auto mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
   </button>;
 }
 
@@ -206,7 +203,7 @@ function MemberHome({ session, go, endSession }) {
 
       <Panel title="Raccourcis">
         <div className="grid gap-2">
-          <Shortcut primary icon={Building2} title="Réserver une salle" text="Choisissez un créneau, la liste ne montre que les salles libres."
+          <Shortcut icon={Building2} title="Réserver une salle" text="Choisissez un créneau, la liste ne montre que les salles libres."
             onClick={() => go("/salles")} />
           {teacher && <Shortcut icon={CalendarClock} title="Réserver chaque semaine" text="Ouvrez une salle, puis cochez « Répéter ce créneau »."
             onClick={() => go("/salles")} />}
@@ -351,7 +348,7 @@ function TechnicianHome({ session, go, endSession }) {
       </Panel>
       <Panel title="Raccourcis">
         <div className="grid gap-2">
-          <Shortcut primary icon={Wrench} title="Mes interventions" text="Commencer une intervention ou la déclarer résolue."
+          <Shortcut icon={Wrench} title="Mes interventions" text="Commencer une intervention ou la déclarer résolue."
             onClick={() => go("/interventions")} />
           <Shortcut icon={Building2} title="Salles" text="Consulter les salles, leurs équipements et leur planning." onClick={() => go("/salles")} />
         </div>
