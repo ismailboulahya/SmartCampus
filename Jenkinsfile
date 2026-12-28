@@ -17,7 +17,8 @@ pipeline {
         // Récupère le code source depuis le dépôt Git.
         stage('Checkout') {
             steps {
-                checkout scm // Clone le dépôt associé au projet Jenkins.
+                // Clone le dépôt et mémorise le hash du commit (utilisé par le playbook Ansible).
+                script { env.GIT_COMMIT = checkout(scm).GIT_COMMIT }
             }
         }
 
