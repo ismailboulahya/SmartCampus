@@ -14,7 +14,8 @@ public final class UserSpecifications {
 
     public static Specification<Utilisateur> readyForReview() {
         return (root, query, cb) -> cb.and(cb.equal(root.get("status"), AccountStatus.EN_ATTENTE),
-                cb.isNotNull(root.get("emailVerifiedAt")), cb.isNotNull(root.get("mfaActivatedAt")));
+                cb.or(cb.isNotNull(root.get("emailVerifiedAt")), cb.isNotNull(root.get("microsoftIdentity"))),
+                cb.isNotNull(root.get("mfaActivatedAt")));
     }
 
     public static Specification<Utilisateur> matching(UserRole role, AccountStatus status, String email) {

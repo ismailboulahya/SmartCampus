@@ -129,7 +129,11 @@ class RoomCatalogIntegrationTest {
         mvc.perform(post("/api/salles").contentType(MediaType.APPLICATION_JSON).content(ROOM))
                 .andExpect(status().isConflict());
         mvc.perform(post("/api/salles").contentType(MediaType.APPLICATION_JSON)
-                .content(ROOM.replace("\"A\"", "\"B\""))).andExpect(status().isCreated());
+                .content(ROOM.replace("\"A\"", "\"B\""))).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/salles").contentType(MediaType.APPLICATION_JSON)
+                .content(ROOM.replace("\"A\"", "\"B\"").replace("A-101", "B-101"))).andExpect(status().isCreated());
+        mvc.perform(put(path).contentType(MediaType.APPLICATION_JSON)
+                .content(ROOM.replace("A-101", "G-101"))).andExpect(status().isBadRequest());
         mvc.perform(get("/api/salles").param("batiment", "a").param("capaciteMin", "40")
                 .param("equipement", "PROJECTEUR").param("accessiblePmr", "true"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)))
@@ -139,6 +143,20 @@ class RoomCatalogIntegrationTest {
                 .andExpect(jsonPath("$.accessiblePmr").value(false));
         mvc.perform(delete(path)).andExpect(status().isNoContent()).andExpect(content().string(""));
         mvc.perform(get(path)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void imposeLeBatimentEtUnNumeroDeSalle() throws Exception {
+        for (String nom : java.util.List.of("A101", "A-", "A-1B", "A--1", "A-1.5")) {
+            mvc.perform(post("/api/salles").contentType(MediaType.APPLICATION_JSON)
+                    .content(ROOM.replace("A-101", nom))).andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/api/salles").contentType(MediaType.APPLICATION_JSON)
+                .content(ROOM.replace("\"A\"", "\"H\"").replace("A-101", "H-101"))).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/salles").contentType(MediaType.APPLICATION_JSON)
+                .content(ROOM.replace("\"A\"", "\"G\"").replace("A-101", "G-02")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.nom").value("G-02"));
     }
 
     @Test

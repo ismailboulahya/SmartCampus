@@ -21,6 +21,7 @@ tfplan*
 *.tfvars
 *.tfvars.json
 crash.log
+/infra/vm/*-vagrant.box
 
 # Separate local project
 /spring-petclinic/

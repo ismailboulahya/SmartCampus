@@ -3,7 +3,6 @@ package ma.ensa.smartcampus.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import ma.ensa.smartcampus.dto.*;
-import ma.ensa.smartcampus.exception.DuplicateRegistrationException;
 import ma.ensa.smartcampus.service.RegistrationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,16 +17,9 @@ public class RegistrationController {
     private final RegistrationService registrations;
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    public ApiMessage register(@Valid @RequestBody RegistrationRequest request) {
-        registrations.register(request);
-        return RECEIVED;
-    }
-
-    @ExceptionHandler(DuplicateRegistrationException.class)
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    public ApiMessage duplicateRegistration() {
-        return RECEIVED;
+    @ResponseStatus(HttpStatus.CREATED)
+    public MfaSetup register(@Valid @RequestBody RegistrationRequest request) {
+        return registrations.register(request);
     }
 
     @PostMapping(path = "/email/renvoyer", consumes = MediaType.APPLICATION_JSON_VALUE)

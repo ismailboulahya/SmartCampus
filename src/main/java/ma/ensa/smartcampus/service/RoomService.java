@@ -93,7 +93,7 @@ public class RoomService {
     @Transactional
     public Room createRoom(RoomRequest request) {
         String nom = validerEtNormaliser(request);
-        String batiment = batiment(request);
+        String batiment = validerBatiment(request.batiment(), nom);
         if (rooms.existsByNomAndBatiment(nom, batiment)) {
             throw new ConflitException(MESSAGE_NOM_DEJA_UTILISE);
         }
@@ -116,7 +116,7 @@ public class RoomService {
         }
         Room salle = getRoomById(id);
         String nom = validerEtNormaliser(request);
-        String batiment = batiment(request);
+        String batiment = validerBatiment(request.batiment(), nom);
         if (rooms.existsByNomAndBatimentAndIdNot(nom, batiment, id)) {
             throw new ConflitException(MESSAGE_NOM_DEJA_UTILISE);
         }
@@ -171,10 +171,14 @@ public class RoomService {
         return nom;
     }
 
-    private String batiment(RoomRequest request) {
-        String value = request.batiment() == null ? "" : request.batiment().strip();
-        if (value.isEmpty() || value.length() > 100) {
-            throw new RequeteInvalideException("Le bâtiment doit contenir entre 1 et 100 caractères.");
+    private String validerBatiment(String batiment, String nom) {
+        String value = batiment == null ? "" : batiment.strip();
+        if (!value.matches("[A-G]")) {
+            throw new RequeteInvalideException("Choisissez un bâtiment de A à G.");
+        }
+        if (!nom.matches(value + "-[0-9]+")) {
+            throw new RequeteInvalideException("Le nom de la salle doit commencer par " + value
+                    + "- et se terminer par un numéro, par exemple " + value + "-12.");
         }
         return value;
     }

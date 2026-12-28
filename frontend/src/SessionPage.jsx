@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "./api";
+import Microsoft from "./Microsoft";
 
 export default function Login({ onLogin, onForgot }) {
   const [error, setError] = useState("");
@@ -26,10 +27,13 @@ export default function Login({ onLogin, onForgot }) {
   return (
     <section className="card login">
       <h1>Connexion</h1>
+      <Microsoft />
+      <details className="recovery">
+        <summary>Connexion du personnel par mot de passe</summary>
       <form onSubmit={login}>
         <label>
           Adresse institutionnelle
-          <input name="email" type="email" autoComplete="username" required autoFocus />
+          <input name="email" type="email" autoComplete="username" required />
         </label>
         <label>
           Mot de passe
@@ -48,6 +52,7 @@ export default function Login({ onLogin, onForgot }) {
         event.preventDefault();
         onForgot();
       }}>Mot de passe oublié ?</a>
+      </details>
     </section>
   );
 }

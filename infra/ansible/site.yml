@@ -1,0 +1,46 @@
+---
+- name: Configurer et déployer SmartCampus
+  hosts: localhost
+  gather_facts: false
+  vars:
+    kubectl: kubectl -n smartcampus-local
+    k8s: "{{ playbook_dir }}/../../k8s"
+    image: ghcr.io/ismailboulahya/smartcampus
+
+  tasks:
+    - name: Chercher le Secret
+      command: "{{ kubectl }} get secret smartcampus-secret"
+      register: secret
+      failed_when: false
+      changed_when: false
+
+    - name: Créer le Secret seulement s'il n'existe pas
+      command: "{{ kubectl }} create secret generic smartcampus-secret --from-env-file={{ lookup('env', 'SECRETS_FILE') }}"
+      when: secret.rc != 0
+
+    - name: Donner à Kubernetes l'accès à GHCR
+      shell: |
+        {{ kubectl }} create secret docker-registry ghcr --docker-server=ghcr.io \
+          --docker-username="$GHCR_USR" --docker-password="$GHCR_PSW" \
+          --dry-run=client -o yaml | {{ kubectl }} apply -f -
+        {{ kubectl }} patch serviceaccount default -p '{"imagePullSecrets":[{"name":"ghcr"}]}'
+      no_log: true
+
+    - name: Appliquer la configuration, PostgreSQL et le Service
+      command: "{{ kubectl }} apply -f {{ k8s }}/configmap.yaml -f {{ k8s }}/postgres.yaml -f {{ k8s }}/service.yaml"
+
+    - name: Définir l'adresse publique (retour Microsoft)
+      command: >
+        {{ kubectl }} patch configmap smartcampus-config
+        -p '{"data":{"REGISTRATION_PUBLIC_URL":"http://localhost:8020"}}'
+
+    - name: Déployer l'image du commit
+      command: "{{ kubectl }} apply -f -"
+      args:
+        stdin: "{{ lookup('file', k8s + '/deployment.yaml') | replace(image + ':main', image + ':' + lookup('env', 'GIT_COMMIT')) }}"
+
+    - name: Attendre que l'application soit prête
+      command: "{{ kubectl }} rollout status deployment/smartcampus --timeout=20m"
+
+    - name: Vérifier la santé de l'application
+      command: "{{ kubectl }} get --raw /api/v1/namespaces/smartcampus-local/services/smartcampus/proxy/api/health/ready"

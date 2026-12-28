@@ -18,6 +18,9 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import javax.crypto.spec.SecretKeySpec;
 import ma.ensa.smartcampus.auth.JwtService;
+import ma.ensa.smartcampus.auth.MicrosoftOidcClient.Identity;
+import ma.ensa.smartcampus.dto.AdministratorRequest;
+import ma.ensa.smartcampus.dto.MicrosoftLogin.Step;
 import ma.ensa.smartcampus.entity.*;
 import ma.ensa.smartcampus.repository.*;
 import ma.ensa.smartcampus.service.*;
@@ -38,13 +41,23 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        "MICROSOFT_CLIENT_ID=11111111-1111-1111-1111-111111111111",
+        "MICROSOFT_TENANT_ID=22222222-2222-2222-2222-222222222222",
+        "MICROSOFT_CLIENT_SECRET=test-only"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class RegistrationIntegrationTest {
     private static final Instant NOW = Instant.parse("2026-11-23T12:00:00Z");
     private static final String PASSWORD = "MonPass-Test42";
     @Autowired MockMvc mvc;
+    @Autowired RegistrationService registrations;
+    @Autowired MicrosoftAccountService microsoft;
+    private final String key = "22222222-2222-2222-2222-222222222222:" + UUID.randomUUID();
+
+    private void staff() {
+        registrations.createTechnician(new AdministratorRequest(email, PASSWORD, "Lina", "Test"));
+    }
     @Autowired ObjectMapper json;
     @Autowired InscriptionRepository inscriptions;
     @Autowired UserRepository users;
@@ -62,7 +75,8 @@ class RegistrationIntegrationTest {
     }
 
     private Map<String, Object> request(String role) {
-        return Map.of("role", role, "email", email, "password", PASSWORD, "firstName", "Lina", "lastName", "Test",
+        return Map.of("role", role, "email", email, "proof", microsoft.signIn(new Identity(key, email)).proof(),
+                "firstName", "Lina", "lastName", "Test",
                 role.equals("TEACHER") ? "teacherProfile" : "studentProfile",
                 role.equals("TEACHER") ? Map.of("matricule", email, "departement", "Informatique")
                         : Map.of("cne", email, "filiere", "MGSI"));
@@ -135,7 +149,8 @@ class RegistrationIntegrationTest {
         mvc.perform(patch("/api/admin/users/{id}/statut", rootId).header("Authorization", ordinary)
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("from","ACTIF","to","BLOQUE"))))
                 .andExpect(status().isForbidden());
-        send("/api/inscriptions", request("SUPERADMIN")).andExpect(status().isBadRequest());
+        send("/api/inscriptions", Map.of("role", "SUPERADMIN", "email", email, "proof", "test",
+                "firstName", "Lina", "lastName", "Test")).andExpect(status().isBadRequest());
     }
 
     private String bearer(String address, String password, String role) throws Exception {
@@ -147,7 +162,10 @@ class RegistrationIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"STUDENT", "TEACHER"})
     void inscriptionCompleteResteEnAttenteEtDevientVisiblePourAdministration(String role) throws Exception {
-        send("/api/inscriptions", request(role)).andExpect(status().isAccepted()).andExpect(jsonPath("$.token").doesNotExist());
+        if (role.equals("TEACHER")) email = email.replace("usms.ac.ma", "usms.ma");
+        var response = send("/api/inscriptions", request(role)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.token").doesNotExist()).andReturn().getResponse();
+        var initial = json.readTree(response.getContentAsByteArray());
         Utilisateur user = candidate();
         assertNull(user.getEmailVerifiedAt());
         assertNotEquals(PASSWORD, user.getPasswordHash());
@@ -157,12 +175,13 @@ class RegistrationIntegrationTest {
         users.save(admin);
         String auth = "Bearer " + jwt.generate(admin.getEmail(), UserRole.ADMIN);
 
-        String link = sentLink();
-        confirm(link, "incorrect").andExpect(status().isUnauthorized());
-        JsonNode setup = setup(link);
-        assertNotNull(candidate().getEmailVerifiedAt());
+        assertEquals(key, user.getMicrosoftIdentity());
+        assertNull(inscriptions.findById(user.getId()).orElseThrow().getNextMailAttemptAt());
+        var resumed = microsoft.signIn(new Identity(key, email));
+        assertEquals(Step.MFA, resumed.step());
+        JsonNode setup = json.valueToTree(resumed.setup());
+        activate(initial, code(initial, NOW)).andExpect(status().isUnauthorized());
         assertNull(candidate().getMfaActivatedAt());
-        confirm(link, PASSWORD).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/admin/inscriptions").header("Authorization", auth))
                 .andExpect(jsonPath("$[*].email", org.hamcrest.Matchers.not(hasItem(email))));
         String setupToken = setup.get("setupToken").asText();
@@ -171,6 +190,7 @@ class RegistrationIntegrationTest {
         activate(setup, otp).andExpect(status().isOk()).andExpect(jsonPath("$.token").doesNotExist());
         activate(setup, otp).andExpect(status().isUnauthorized());
         assertNotNull(candidate().getMfaActivatedAt());
+        assertEquals(Step.PENDING, microsoft.signIn(new Identity(key, email)).step());
         var entry = inscriptions.findById(user.getId()).orElseThrow();
         assertNull(entry.getSetupTokenHash());
         assertNull(entry.getEncryptedMailToken());
@@ -179,22 +199,28 @@ class RegistrationIntegrationTest {
         mvc.perform(get("/api/admin/inscriptions").header("Authorization", auth))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[*].email", hasItem(email)));
         mvc.perform(get("/api/admin/inscriptions")).andExpect(status().isUnauthorized());
+        mvc.perform(patch("/api/admin/users/{id}/statut", user.getId()).header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("from","EN_ATTENTE","to","ACTIF"))))
+                .andExpect(status().isOk());
+        var session = microsoft.signIn(new Identity(key, email)).session();
+        assertEquals(role, session.role().name());
+        mvc.perform(get("/api/me").header("Authorization", "Bearer " + session.token())).andExpect(status().isOk());
+        verify(smtp, never()).send(any(SimpleMailMessage.class));
     }
 
     @Test
     void doublonEtConflitDeCneConserventLeDossierInitial() throws Exception {
         var first = request("STUDENT");
-        String answer = send("/api/inscriptions", first).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+        send("/api/inscriptions", first).andExpect(status().isCreated());
         var entry = inscriptions.findById(candidate().getId()).orElseThrow();
+        send("/api/inscriptions", first).andExpect(status().isConflict());
         var duplicate = new java.util.HashMap<>(first);
-        duplicate.put("email", " " + email.toUpperCase(Locale.ROOT) + " ");
-        duplicate.put("password", "Different-234");
-        send("/api/inscriptions", duplicate).andExpect(status().isAccepted()).andExpect(content().string(answer));
         duplicate.put("email", "autre-" + email);
-        send("/api/inscriptions", duplicate).andExpect(status().isAccepted()).andExpect(content().string(answer));
+        send("/api/inscriptions", duplicate).andExpect(status().isBadRequest());
+        duplicate.put("proof", microsoft.signIn(new Identity(key.substring(0, 37) + UUID.randomUUID(), "autre-" + email)).proof());
+        send("/api/inscriptions", duplicate).andExpect(status().isConflict());
         assertFalse(users.existsByEmail("autre-" + email));
-        assertEquals(entry.getEmailTokenHash(), inscriptions.findById(candidate().getId()).orElseThrow().getEmailTokenHash());
-        setup(sentLink());
+        assertEquals(entry.getSetupTokenHash(), inscriptions.findById(candidate().getId()).orElseThrow().getSetupTokenHash());
     }
 
     @Test
@@ -206,13 +232,22 @@ class RegistrationIntegrationTest {
         invalid.remove("teacherProfile");
         invalid.put("email", "inconnu@example.com");
         send("/api/inscriptions", invalid).andExpect(status().isBadRequest());
+        invalid.put("email", email);
+        var proof = invalid.remove("proof");
+        send("/api/inscriptions", invalid).andExpect(status().isBadRequest());
+        invalid.put("proof", "abc");
+        send("/api/inscriptions", invalid).andExpect(status().isBadRequest());
+        invalid.put("proof", proof);
+        when(clock.instant()).thenReturn(NOW.plusSeconds(601));
+        send("/api/inscriptions", invalid).andExpect(status().isBadRequest());
         assertFalse(users.existsByEmail(email));
     }
 
     @Test
     void expirationRenvoiEtRepriseRemplacentLesAnciennesPreuves() throws Exception {
-        send("/api/inscriptions", request("STUDENT")).andExpect(status().isAccepted());
+        staff();
         String old = sentLink();
+        confirm(old, "incorrect").andExpect(status().isUnauthorized());
         when(clock.instant()).thenReturn(NOW.plusSeconds(1800));
         confirm(old, PASSWORD).andExpect(status().isUnauthorized());
         String resend = "/api/inscriptions/email/renvoyer";
@@ -230,7 +265,7 @@ class RegistrationIntegrationTest {
 
     @Test
     void lesEssaisMfaSontLimitesEtLaSuspensionExpire() throws Exception {
-        send("/api/inscriptions", request("STUDENT")).andExpect(status().isAccepted());
+        staff();
         JsonNode setup = setup(sentLink());
         String invalid = "000000";
         var near = java.util.List.of(code(setup, NOW.minusSeconds(30)), code(setup, NOW), code(setup, NOW.plusSeconds(30)));
@@ -248,7 +283,7 @@ class RegistrationIntegrationTest {
 
     @Test
     void deuxActivationsSimultaneesNeConsommentLeJetonQuUneFois() throws Exception {
-        send("/api/inscriptions", request("TEACHER")).andExpect(status().isAccepted());
+        staff();
         var setup = setup(sentLink());
         String otp = code(setup, NOW);
         var start = new java.util.concurrent.CountDownLatch(1);
@@ -271,7 +306,7 @@ class RegistrationIntegrationTest {
 
     @Test
     void panneSmtpReprendSansCreerUnAutreCompteOuLien() throws Exception {
-        send("/api/inscriptions", request("TEACHER")).andExpect(status().isAccepted());
+        staff();
         long id = candidate().getId();
         String digest = inscriptions.findById(id).orElseThrow().getEmailTokenHash();
         doThrow(new MailSendException("SMTP indisponible")).doNothing().when(smtp).send(any(SimpleMailMessage.class));

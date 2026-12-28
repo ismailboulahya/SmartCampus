@@ -412,13 +412,13 @@ public class ReservationService {
         return booking;
     }
 
-    /** Compte actif, profil étudiant ou enseignant, adresse vérifiée ; verrouillé pour les écritures. */
+    /** Compte actif, profil étudiant ou enseignant, identité vérifiée. */
     private Utilisateur actor(String email, boolean lock) {
         var found = lock ? users.lockForLogin(email, AccountStatus.ACTIF) : users.findByEmailAndStatus(email, AccountStatus.ACTIF);
         var actor = found.orElseThrow(() -> new AccessDeniedException("Compte inactif."));
         var profile = Hibernate.getClass(actor);
         if (profile != Enseignant.class && profile != Etudiant.class) throw new AccessDeniedException("Profil non autorisé.");
-        if (actor.getEmailVerifiedAt() == null) {
+        if (!AccountService.identityVerified(actor)) {
             throw new ConflitException("Vérifiez votre adresse universitaire avant de réserver.");
         }
         return actor;

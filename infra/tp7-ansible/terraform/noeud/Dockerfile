@@ -7,7 +7,8 @@ RUN apt-get update \
  && usermod -p '*' deploy \
  && echo "deploy ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/deploy \
  && chmod 440 /etc/sudoers.d/deploy
-COPY cle.pub /home/deploy/.ssh/authorized_keys
+ARG FICHIER_CLE=cle.pub
+COPY ${FICHIER_CLE} /home/deploy/.ssh/authorized_keys
 RUN chown -R deploy:deploy /home/deploy/.ssh \
  && chmod 700 /home/deploy/.ssh \
  && chmod 600 /home/deploy/.ssh/authorized_keys
