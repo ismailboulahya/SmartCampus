@@ -186,7 +186,12 @@ function MemberHome({ session, go, endSession }) {
   </>;
 }
 
-const registrationRoles = { STUDENT: "Étudiant", TEACHER: "Enseignant" };
+const registrationRoles = { STUDENT: "Étudiant", ETUDIANT: "Étudiant", TEACHER: "Enseignant", ENSEIGNANT: "Enseignant" };
+
+/** Libellé lisible du profil, même si l'API renvoie un code ou un nom de classe. */
+function registrationRoleLabel(role) {
+  return registrationRoles[String(role ?? "").toUpperCase()] || "Utilisateur";
+}
 
 /** Fusionne toutes les demandes en attente en une seule liste, la plus ancienne d'abord. */
 function pendingItems({ requests, registrations, incidents, claims }) {
@@ -213,7 +218,7 @@ function pendingItems({ requests, registrations, incidents, claims }) {
   }));
   registrations.forEach(u => items.push({
     key: "inscription-" + u.id, kind: "Inscription",
-    title: u.email, detail: registrationRoles[u.role] || u.role, when: "", sort: null,
+    title: u.email, detail: registrationRoleLabel(u.role), when: "", sort: null,
     page: "/admin/inscriptions",
   }));
   // Date inconnue (inscriptions) : en fin de liste.
