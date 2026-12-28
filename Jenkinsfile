@@ -1,4 +1,3 @@
-
 pipeline {
     agent any // Exécute le pipeline sur n'importe quel agent Jenkins.
 
@@ -18,7 +17,8 @@ pipeline {
         // Récupère le code source depuis le dépôt Git.
         stage('Checkout') {
             steps {
-                checkout scm // Clone le dépôt associé au projet Jenkins.
+                // Clone le dépôt et mémorise le hash du commit (utilisé par le playbook Ansible).
+                script { env.GIT_COMMIT = checkout(scm).GIT_COMMIT }
             }
         }
 
@@ -102,8 +102,8 @@ pipeline {
                         --tag "$IMAGE_REF" .
                 '''
                 // Active BuildKit, actualise les images de base et construit l'image.
-                // Ajoute les métadonnées du dépôt et du commit à l'image.
-                // Attribue à l'image le tag correspondant au commit actuel.
+                // Ajoute les métadonnées du dépôt et du commit.
+                // Attribue un tag correspondant au commit actuel.
             }
         }
 
@@ -150,6 +150,27 @@ pipeline {
                     '''
                 }
             }
+        }
+
+        stage('Create Resources') {
+            environment { KUBE_CONFIG_PATH = credentials('minikube-kubeconfig') }
+            steps {
+                dir('infra/kubernetes') {
+                    sh 'terraform init -input=false'
+                    // Reprend le namespace s'il existe déjà ; sinon "apply" le crée.
+                    sh 'terraform state list | grep -q . || terraform import kubernetes_namespace_v1.smartcampus smartcampus-local || true'
+                    sh 'terraform apply -input=false -auto-approve'
+                }
+            }
+        }
+
+        stage('Configure & Deploy') {
+            environment {
+                KUBECONFIG = credentials('minikube-kubeconfig')
+                SECRETS_FILE = credentials('smartcampus-secrets')
+                GHCR = credentials('ghcr-smartcampus')
+            }
+            steps { sh 'ansible-playbook infra/ansible/site.yml' }
         }
     }
 

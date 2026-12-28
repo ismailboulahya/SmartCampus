@@ -27,6 +27,7 @@ public class RegistrationService {
     private static final Duration SETUP_LIFETIME = Duration.ofMinutes(10);
     private static final Duration LOCKOUT = Duration.ofMinutes(15);
     private final AccountCreationService accounts;
+    private final MicrosoftProofService proofs;
     private final UserRepository users;
     private final InscriptionRepository inscriptions;
     private final EnrollmentSecrets secrets;
@@ -34,29 +35,36 @@ public class RegistrationService {
     private final Clock clock;
 
     @Transactional
-    public void register(RegistrationRequest request) {
+    public MfaSetup register(RegistrationRequest request) {
         String email = institutionalEmail(request.email());
-        validatePasswordLength(request.password());
+        var identity = proofs.verify(request.proof(), MicrosoftLogin.Step.REGISTER);
+        if (!email.equals(identity.address())) throw new InvalidRegistrationException("Adresse Microsoft incorrecte.");
+        // Le schéma exige un hachage. Aucun mot de passe local n’est communiqué ni utilisable.
+        String unusedPassword = secrets.token();
         Utilisateur user = switch (request.role()) {
             case STUDENT -> {
                 var p = request.studentProfile();
                 if (p == null || request.teacherProfile() != null) {
                     throw new InvalidRegistrationException("Le profil étudiant exige le CNE et la filière.");
                 }
-                yield accounts.student(email, request.password(), request.firstName(), request.lastName(), p.cne(), p.filiere());
+                yield accounts.student(email, unusedPassword, request.firstName(), request.lastName(), p.cne(), p.filiere());
             }
             case TEACHER -> {
                 var p = request.teacherProfile();
                 if (p == null || request.studentProfile() != null) {
                     throw new InvalidRegistrationException("Le profil enseignant exige le matricule et le département.");
                 }
-                yield accounts.teacher(email, request.password(), request.firstName(), request.lastName(), p.matricule(), p.departement());
+                yield accounts.teacher(email, unusedPassword, request.firstName(), request.lastName(), p.matricule(), p.departement());
             }
         };
-        if (users.existsByEmail(email)) {
-            return;
+        user.setMicrosoftIdentity(identity.key());
+        try {
+            var entry = newEnrollment(user);
+            inscriptions.saveAndFlush(entry);
+            return createSetup(entry, clock.instant());
+        } catch (DuplicateRegistrationException duplicate) {
+            throw new ConflitException("Ce compte ou cet identifiant universitaire existe déjà.");
         }
-        saveEnrollment(user);
     }
 
     @Transactional
@@ -79,14 +87,16 @@ public class RegistrationService {
                 ? accounts.technician(email, request.password(), request.firstName(), request.lastName())
                 : accounts.administrator(email, request.password(), request.firstName(), request.lastName());
         try {
-            saveEnrollment(account);
+            var entry = newEnrollment(account);
+            issueEmailLink(entry, clock.instant());
+            inscriptions.save(entry);
         } catch (DuplicateRegistrationException duplicate) {
             throw new ConflitException("Cette adresse est déjà utilisée.");
         }
         return new AccountSummary(account.getId(), account.getEmail(), role, account.getStatus());
     }
 
-    private void saveEnrollment(Utilisateur user) {
+    private Inscription newEnrollment(Utilisateur user) {
         try {
             users.saveAndFlush(user);
         } catch (DataIntegrityViolationException ex) {
@@ -97,8 +107,18 @@ public class RegistrationService {
         }
         var entry = new Inscription();
         entry.setUser(user);
-        issueEmailLink(entry, clock.instant());
-        inscriptions.save(entry);
+        return entry;
+    }
+
+    MfaSetup resumeMicrosoft(Utilisateur user) {
+        var entry = inscriptions.lockByUserId(user.getId()).orElseThrow(this::invalidProof);
+        Instant now = clock.instant();
+        if (blocked(entry, now)) throw new LoginLimitExceededException();
+        entry.setEmailTokenHash(null);
+        entry.setEmailExpiresAt(null);
+        entry.setEncryptedMailToken(null);
+        entry.setNextMailAttemptAt(null);
+        return createSetup(entry, now);
     }
 
     @Transactional
@@ -108,7 +128,7 @@ public class RegistrationService {
         inscriptions.lockByEmail(email)
                 .ifPresent(entry -> {
                     Instant now = clock.instant();
-                    if (entry.getUser().getStatus() != AccountStatus.EN_ATTENTE
+                    if (entry.getUser().getMicrosoftIdentity() != null || entry.getUser().getStatus() != AccountStatus.EN_ATTENTE
                             || entry.getUser().getMfaActivatedAt() != null || blocked(entry, now)
                             || now.isBefore(entry.getLastLinkIssuedAt().plusSeconds(60))) {
                         return;
@@ -141,6 +161,10 @@ public class RegistrationService {
         }
         entry.setFailedProofs(0);
         entry.setBlockedUntil(null);
+        return createSetup(entry, now);
+    }
+
+    private MfaSetup createSetup(Inscription entry, Instant now) {
         String setupToken = secrets.token();
         String manualKey = secrets.newTotpKey();
         entry.setSetupTokenHash(secrets.hash(setupToken));
@@ -157,7 +181,7 @@ public class RegistrationService {
         var entry = inscriptions.findBySetupTokenHash(secrets.hash(request.setupToken())).orElseThrow(this::invalidProof);
         Instant now = clock.instant();
         requirePending(entry, entry.getSetupExpiresAt(), now);
-        if (entry.getUser().getEmailVerifiedAt() == null) {
+        if (!AccountService.identityVerified(entry.getUser())) {
             throw invalidProof();
         }
         String key = secrets.decrypt(entry.getEncryptedTotpSecret(), "totp:" + entry.getUserId());
@@ -219,13 +243,13 @@ public class RegistrationService {
         try {
             var address = new InternetAddress(email, true);
             address.validate();
-            if (email.equals(address.getAddress()) && email.endsWith("@usms.ac.ma")) {
+            if (email.equals(address.getAddress()) && AccountService.universityAddress(email)) {
                 return email;
             }
         } catch (AddressException ignored) {
             // The same validation message is used for malformed and non-institutional addresses.
         }
-        throw new InvalidRegistrationException("Une adresse institutionnelle @usms.ac.ma est requise.");
+        throw new InvalidRegistrationException("Une adresse institutionnelle @usms.ma ou @usms.ac.ma est requise.");
     }
 
     private void validatePasswordLength(String password) {

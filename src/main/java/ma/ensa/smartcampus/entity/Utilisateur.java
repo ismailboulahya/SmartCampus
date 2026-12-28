@@ -51,6 +51,9 @@ public abstract class Utilisateur {
     private Instant emailVerifiedAt;
     private Instant mfaActivatedAt;
 
+    @Column(name = "microsoft_identity", unique = true, length = 73)
+    private String microsoftIdentity;
+
     @Column(nullable = false)
     private int failedLogins;
 

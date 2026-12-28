@@ -4,7 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
 public record RegistrationRequest(@NotNull Profile role, @NotBlank @Size(max = 255) String email,
-        @NotBlank @Size(min = 8, max = 72) String password, @NotBlank @Size(max = 255) String firstName,
+        @NotBlank @Size(max = 2048) String proof, @NotBlank @Size(max = 255) String firstName,
         @NotBlank @Size(max = 255) String lastName, @Valid Student studentProfile, @Valid Teacher teacherProfile) {
 
     public enum Profile { STUDENT, TEACHER }

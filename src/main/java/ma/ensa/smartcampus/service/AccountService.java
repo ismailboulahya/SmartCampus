@@ -36,6 +36,14 @@ public class AccountService {
         return email.strip().toLowerCase(Locale.ROOT);
     }
 
+    static boolean universityAddress(String email) {
+        return email != null && email.length() <= 255 && email.matches("[^@#\\s]+@usms(?:\\.ac)?\\.ma");
+    }
+
+    static boolean identityVerified(Utilisateur user) {
+        return user.getEmailVerifiedAt() != null || user.getMicrosoftIdentity() != null;
+    }
+
     static UserRole roleOf(Class<? extends Utilisateur> type) {
         for (UserRole role : UserRole.values()) {
             if (role.getEntityType().isAssignableFrom(type)) {
@@ -101,7 +109,7 @@ public class AccountService {
         }
         boolean allowed = switch (user.getStatus()) {
             case EN_ATTENTE -> (change.to() == AccountStatus.ACTIF || change.to() == AccountStatus.REFUSE)
-                    && user.getEmailVerifiedAt() != null && user.getMfaActivatedAt() != null;
+                    && identityVerified(user) && user.getMfaActivatedAt() != null;
             case ACTIF -> change.to() == AccountStatus.BLOQUE;
             case BLOQUE -> change.to() == AccountStatus.ACTIF;
             case REFUSE -> false;
