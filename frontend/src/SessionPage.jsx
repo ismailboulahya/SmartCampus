@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Lock } from "lucide-react";
 import { api } from "./api";
+import Microsoft from "./Microsoft";
 import AuthShell from "@/components/auth/AuthShell";
 import { AuthError, AuthField, AuthSubmit, PasswordField } from "@/components/auth/AuthFields";
 
@@ -57,6 +58,7 @@ export default function Login({ onLogin, onForgot }) {
           Se connecter
         </AuthSubmit>
       </form>
+      <Microsoft divider />
       <div className="mt-5 flex items-center justify-end">
         <a
           href="/mot-de-passe"

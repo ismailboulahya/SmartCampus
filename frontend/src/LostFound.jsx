@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import ObjetPhoto from "./ObjetPhoto";
 import { campusToday } from "./RoomTimetable";
@@ -8,6 +8,7 @@ import {
 } from "./lostLabels";
 import { toast } from "sonner";
 import {
+  Check,
   ImageMinus,
   ImagePlus,
   Loader2,
@@ -39,6 +40,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, SelectField } from "@/components/FormField";
+import DateField from "@/components/DateField";
+import { cn } from "@/lib/utils";
 
 const emptyFilters = { type: "", categorie: "", q: "", lieu: "", du: "", au: "" };
 const emptyForm = { type: "PERDU", categorie: "", titre: "", description: "", lieu: "", salleId: "", date: "", detailCache: "" };
@@ -73,7 +76,7 @@ export default function LostFound({ token, endSession }) {
     </Tabs>
     {error && <ErrorState message={error} compact />}
     {tab === "search" && <Search token={token} fail={fail} setError={setError} revision={revision}
-      onChange={() => setRevision(n => n + 1)} />}
+      onChange={() => setRevision(n => n + 1)} onDeclare={() => setTab("declare")} />}
     {tab === "declare" && <Declare token={token} fail={fail} setError={setError}
       onDone={() => setRevision(n => n + 1)} />}
     {tab === "mine" && <Mine token={token} fail={fail} setError={setError} revision={revision}
@@ -100,7 +103,7 @@ function ObjetCard({ o, token, children }) {
   </li>;
 }
 
-function Search({ token, fail, setError, revision, onChange }) {
+function Search({ token, fail, setError, revision, onChange, onDeclare }) {
   const [filters, setFilters] = useState(emptyFilters);
   const [applied, setApplied] = useState(emptyFilters);
   const [page, setPage] = useState(0);
@@ -179,32 +182,32 @@ function Search({ token, fail, setError, revision, onChange }) {
     finally { setBusy(false); }
   }
 
-  const filterControls = <div className="grid gap-3 lg:grid-cols-6 lg:items-end">
-    <Field label="Type">
+  const filterControls = <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-7 lg:items-end">
+    <Field label="Type" className="min-w-0">
       <SelectField value={filters.type} onChange={value => setFilters({ ...filters, type: value })}
         placeholder="Perdus et trouvés" options={Object.entries(objetTypes).map(([k, v]) => [k, v + "s"])} />
     </Field>
-    <Field label="Catégorie">
+    <Field label="Catégorie" className="min-w-0">
       <SelectField value={filters.categorie} onChange={value => setFilters({ ...filters, categorie: value })}
         placeholder="Toutes" options={Object.entries(objetCategories)} />
     </Field>
-    <Field label="Mot-clé">
+    <Field label="Mot-clé" className="min-w-0">
       <Input className="h-10" value={filters.q} placeholder="Ex. : téléphone"
         onChange={e => setFilters({ ...filters, q: e.target.value })} />
     </Field>
-    <Field label="Lieu">
+    <Field label="Lieu" className="min-w-0">
       <Input className="h-10" value={filters.lieu} placeholder="Ex. : bibliothèque"
         onChange={e => setFilters({ ...filters, lieu: e.target.value })} />
     </Field>
-    <Field label="Du">
-      <Input type="date" className="h-10" value={filters.du} max={campusToday()}
-        onChange={e => setFilters({ ...filters, du: e.target.value })} />
+    <Field label="Du" className="min-w-0">
+      <DateField value={filters.du} max={campusToday()} ariaLabel="Du"
+        onChange={value => setFilters({ ...filters, du: value })} />
     </Field>
-    <Field label="Au">
-      <Input type="date" className="h-10" value={filters.au} max={campusToday()}
-        onChange={e => setFilters({ ...filters, au: e.target.value })} />
+    <Field label="Au" className="min-w-0">
+      <DateField value={filters.au} max={campusToday()} ariaLabel="Au"
+        onChange={value => setFilters({ ...filters, au: value })} />
     </Field>
-    <Button type="button" className="min-h-10 lg:col-span-6 lg:w-fit" onClick={() => applyFilters(filters)}>
+    <Button type="button" className="min-h-10 w-full sm:col-span-2 lg:col-span-1" onClick={() => applyFilters(filters)}>
       <PackageSearch className="size-4" aria-hidden="true" />Rechercher
     </Button>
   </div>;
@@ -274,8 +277,12 @@ function Search({ token, fail, setError, revision, onChange }) {
 
     {result === null ? <ListSkeleton rows={4} />
       : result.items.length === 0
-        ? <EmptyState icon={PackageSearch} title="Aucune annonce ne correspond à ces critères."
-          action={<Button variant="outline" onClick={() => resetFilters()}>Effacer les filtres</Button>} />
+        ? Object.values(applied).some(v => v !== "")
+          ? <EmptyState icon={PackageSearch} title="Aucune annonce ne correspond à ces critères."
+            action={<Button variant="outline" onClick={() => resetFilters()}>Effacer les filtres</Button>} />
+          : <EmptyState icon={PackageSearch} title="Aucune annonce pour le moment"
+            description="Publiez le premier objet perdu ou trouvé."
+            action={<Button className="min-h-10" onClick={onDeclare}>Déclarer un objet</Button>} />
         : <>
           <p className="m-0 text-sm text-muted-foreground">{result.total} annonce{result.total > 1 ? "s" : ""}</p>
           <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
@@ -298,6 +305,7 @@ function Search({ token, fail, setError, revision, onChange }) {
 function Declare({ token, fail, setError, onDone }) {
   const [form, setForm] = useState({ ...emptyForm, date: campusToday() });
   const [file, setFile] = useState(null);
+  const fileInput = useRef(null);
   const [rooms, setRooms] = useState([]);
   const [busy, setBusy] = useState(false);
   const [matches, setMatches] = useState(null);
@@ -312,6 +320,19 @@ function Declare({ token, fail, setError, onDone }) {
 
   const found = form.type === "TROUVE";
   const papers = form.categorie === "PAPIERS";
+  const text = found
+    ? {
+        titre: "Ex. : trousseau de clés avec porte-clés rouge",
+        description: "Ex. : trousseau de clés trouvé sur une table près de la fenêtre.",
+        detail: "Ex. : porte-clés bleu avec un autocollant, trois clés.",
+        lieu: "Ex. : cafétéria, salle A-101",
+      }
+    : {
+        titre: "Ex. : téléphone noir, trousseau de clés",
+        description: "Ex. : téléphone noir, oublié sur une table près de la fenêtre.",
+        detail: "Ex. : coque bleue avec un autocollant, fond d’écran avec un chat.",
+        lieu: "Ex. : cafétéria, parking B",
+      };
 
   async function submit(event) {
     event.preventDefault();
@@ -344,7 +365,7 @@ function Declare({ token, fail, setError, onDone }) {
     finally { setBusy(false); }
   }
 
-  return <div className="grid gap-5">
+  return <div className="mx-auto grid w-full max-w-[720px] gap-5">
     {matches && <Card className="gap-4 rounded-xl p-5 shadow-sm">
       <h2 className="m-0 text-lg font-semibold">Est-ce un de ces objets trouvés ?</h2>
       {matches.length === 0 ? <p className="m-0 text-sm text-muted-foreground">Aucun objet trouvé ne correspond pour l’instant. Revenez consulter « Mes annonces » :
@@ -355,17 +376,25 @@ function Declare({ token, fail, setError, onDone }) {
     </Card>}
 
     <Card className="gap-0 rounded-xl shadow-sm">
-      <CardHeader className="border-b px-5 py-4">
-        <CardTitle className="flex items-center gap-2 text-base font-semibold">
-          <Megaphone className="size-4 text-brand-600" aria-hidden="true" />Déclarer un objet
-        </CardTitle>
-      </CardHeader>
       <CardContent className="px-5 py-5">
         <form className="grid gap-4" onSubmit={submit} onChange={() => setError("")}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="J’ai…">
-              <SelectField value={form.type} onChange={value => setForm({ ...form, type: value })}
-                options={[["PERDU", "perdu un objet"], ["TROUVE", "trouvé un objet"]]} />
+            <Field label="Type d’objet">
+              <div role="group" aria-label="Type d’objet" className="grid grid-cols-2 gap-2">
+                {Object.entries(objetTypes).map(([key, label]) => {
+                  const active = form.type === key;
+                  return <button key={key} type="button" aria-pressed={active}
+                    onClick={() => setForm({ ...form, type: key })}
+                    className={cn(
+                      "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      active
+                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                        : "border-input bg-background text-foreground hover:bg-muted",
+                    )}>
+                    {active && <Check className="size-4" aria-hidden="true" />}{label}
+                  </button>;
+                })}
+              </div>
             </Field>
             <Field label="Catégorie">
               <SelectField required value={form.categorie} onChange={value => setForm({ ...form, categorie: value })}
@@ -374,24 +403,24 @@ function Declare({ token, fail, setError, onDone }) {
           </div>
           <Field label="Titre">
             <Input required maxLength={120} value={form.titre} className="h-10"
-              placeholder="Ex. : téléphone noir, trousseau de clés"
+              placeholder={text.titre}
               onChange={e => setForm({ ...form, titre: e.target.value })} />
           </Field>
           <Field label="Description visible par tous">
             <Textarea required minLength={10} maxLength={1000} rows={3} value={form.description}
-              placeholder="Ex. : téléphone noir, trouvé sur une table près de la fenêtre."
+              placeholder={text.description}
               onChange={e => setForm({ ...form, description: e.target.value })} />
           </Field>
           {found && <Field label="Détail caché (jamais affiché)"
             hint="Un signe distinctif que seul le propriétaire connaît : il sert à vérifier les demandes. Ne le mettez pas dans la description.">
             <Textarea required maxLength={500} rows={2} value={form.detailCache}
-              placeholder="Ex. : coque bleue avec un autocollant, fond d’écran avec un chat."
+              placeholder={text.detail}
               onChange={e => setForm({ ...form, detailCache: e.target.value })} />
           </Field>}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Lieu">
               <Input required maxLength={120} value={form.lieu} className="h-10"
-                placeholder="Ex. : cafétéria, parking B"
+                placeholder={text.lieu}
                 onChange={e => setForm({ ...form, lieu: e.target.value })} />
             </Field>
             <Field label="Salle (facultatif)">
@@ -402,13 +431,19 @@ function Declare({ token, fail, setError, onDone }) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={found ? "Trouvé le" : "Perdu le"}>
-              <Input type="date" required max={campusToday()} value={form.date} className="h-10"
-                onChange={e => setForm({ ...form, date: e.target.value })} />
+              <DateField value={form.date} max={campusToday()} ariaLabel={found ? "Trouvé le" : "Perdu le"}
+                onChange={value => setForm({ ...form, date: value })} />
             </Field>
             {papers ? <p className="m-0 self-end text-sm text-muted-foreground">Pas de photo pour les cartes et papiers : elle exposerait l’identité du propriétaire.</p>
               : <Field label="Photo (facultatif, 2 Mo max)">
-                <Input type="file" accept="image/jpeg,image/png,image/webp" className="h-10 py-1.5 file:mr-2"
-                  onChange={e => setFile(e.target.files[0] || null)} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
+                    onChange={e => setFile(e.target.files[0] || null)} />
+                  <Button type="button" variant="outline" className="min-h-10" onClick={() => fileInput.current?.click()}>
+                    <ImagePlus className="size-4" aria-hidden="true" />Choisir une photo
+                  </Button>
+                  <span className="min-w-0 truncate text-sm text-muted-foreground">{file ? file.name : "Aucune photo choisie"}</span>
+                </div>
               </Field>}
           </div>
           <div>

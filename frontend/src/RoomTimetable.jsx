@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { CalendarClock } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Field } from "@/components/FormField";
+import DateField from "@/components/DateField";
 import { cn } from "@/lib/utils";
 
 export function periodLabel(debut, fin) {
@@ -77,7 +77,7 @@ export default function RoomTimetable({ roomId, date, setDate, token, revision, 
         Emploi du temps de la salle
       </h3>
       {setDate && <Field label="Jour du planning" className="w-full sm:w-44">
-        <Input type="date" value={date} className="h-10" onChange={e => setDate(e.target.value)} />
+        <DateField value={date} onChange={setDate} ariaLabel="Jour du planning" />
       </Field>}
     </div>
     {date && (!current

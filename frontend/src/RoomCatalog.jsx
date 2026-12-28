@@ -3,8 +3,8 @@ import { api } from "./api";
 
 import { equipment } from "./roomEquipment";
 import { incidentWarning } from "./incidentLabels";
+import { endTimes, startTimes } from "./roomSlots";
 import RoomEditor from "./RoomEditor";
-import RoomPeriod from "./RoomPeriod";
 import RoomBlocks from "./RoomBlocks";
 import RoomBooking from "./RoomBooking";
 import RoomTimetable, { campusToday, periodLabel } from "./RoomTimetable";
@@ -13,7 +13,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Building2,
-  CalendarCheck,
   Pencil,
   Plus,
   Search,
@@ -23,7 +22,6 @@ import {
   Users,
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
-import FilterBar from "@/components/FilterBar";
 import FilterChips from "@/components/FilterChips";
 import EmptyState from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
@@ -33,16 +31,43 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Field, SelectField } from "@/components/FormField";
+import DateField from "@/components/DateField";
+import BuildingSelect from "./BuildingSelect";
 import { cn } from "@/lib/utils";
 
-const emptyFilters = { capaciteMin: "", equipement: "", batiment: "", accessiblePmr: "", debut: "", fin: "" };
+const emptyFilters = {
+  date: "",
+  debut: "08:00",
+  fin: "09:00",
+  batiment: "",
+  capaciteMin: "",
+  equipement: "",
+  accessiblePmr: false,
+};
 
 function equipmentList(room) {
   return room.equipements.map((item) => equipment[item] || item).join(", ") || "Aucun équipement renseigné";
 }
 
-// « Mes réservations » est désormais une page du menu : showMine y conduit.
-export default function RoomCatalog({ token, endSession, canManage, teacher, showMine, readOnly = false }) {
+// Convertit les filtres du formulaire en paramètres attendus par GET /api/salles.
+function toQuery(filters) {
+  const query = new URLSearchParams();
+  if (filters.date) {
+    query.set("debut", filters.date + "T" + filters.debut);
+    query.set("fin", filters.date + "T" + filters.fin);
+  }
+  if (filters.batiment) query.set("batiment", filters.batiment);
+  if (filters.capaciteMin) query.set("capaciteMin", filters.capaciteMin);
+  if (filters.equipement) query.set("equipement", filters.equipement);
+  if (filters.accessiblePmr) query.set("accessiblePmr", "true");
+  return query;
+}
+
+function slotText(value) {
+  return value ? value.replace("T", " ").slice(0, 16) : "…";
+}
+
+export default function RoomCatalog({ token, endSession, canManage, teacher, readOnly = false }) {
   // Les techniciens consultent les salles sans réserver (SC-50).
   const canBook = !canManage && !readOnly;
   const [filters, setFilters] = useState(emptyFilters);
@@ -56,6 +81,7 @@ export default function RoomCatalog({ token, endSession, canManage, teacher, sho
   const [scheduleRevision, setScheduleRevision] = useState(0);
   const path = id === null ? "/salles" + search : "/salles/" + id;
   const current = result?.path === path && result.revision === revision ? result : null;
+  const applied = new URLSearchParams(search);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,8 +98,8 @@ export default function RoomCatalog({ token, endSession, canManage, teacher, sho
   }, [path, revision, token, endSession]);
 
   function runSearch(nextFilters) {
-    const query = new URLSearchParams(Object.entries(nextFilters).filter(([, value]) => value));
-    setSearch(query.size ? "?" + query : "");
+    const query = toQuery(nextFilters);
+    setSearch(query.size ? "?" + query.toString() : "");
     setRevision((value) => value + 1);
   }
 
@@ -87,13 +113,21 @@ export default function RoomCatalog({ token, endSession, canManage, teacher, sho
     runSearch(next);
   }
 
+  function changeStart(value) {
+    const ends = endTimes(value);
+    setFilters((currentFilters) => ({
+      ...currentFilters,
+      debut: value,
+      fin: ends.includes(currentFilters.fin) ? currentFilters.fin : ends[0] || "",
+    }));
+  }
+
   function openRoom(room) {
-    setScheduleDate(new URLSearchParams(search).get("debut")?.slice(0, 10) || campusToday());
+    setScheduleDate(applied.get("debut")?.slice(0, 10) || campusToday());
     setId(room.id);
   }
 
   if (bookingRoom) {
-    const applied = new URLSearchParams(search);
     return <RoomBooking room={bookingRoom} token={token} endSession={endSession} teacher={teacher}
       period={{ debut: applied.get("debut") || "", fin: applied.get("fin") || "" }}
       cancel={() => setBookingRoom(null)} done={(booking, series) => {
@@ -122,60 +156,31 @@ export default function RoomCatalog({ token, endSession, canManage, teacher, sho
       }} />;
   }
 
-  const hasRooms = id === null && current?.data?.length > 0;
   const chips = [];
-  if (filters.debut || filters.fin) {
-    const start = filters.debut ? filters.debut.replace("T", " ").slice(0, 16) : "…";
-    const end = filters.fin ? filters.fin.replace("T", " ").slice(0, 16) : "…";
-    chips.push({ key: "periode", label: "Créneau : " + start + " → " + end,
-      onRemove: () => resetFilters({ ...filters, debut: "", fin: "" }) });
+  if (applied.get("debut") || applied.get("fin")) {
+    chips.push({ key: "periode", label: "Créneau : " + slotText(applied.get("debut")) + " → " + slotText(applied.get("fin")),
+      onRemove: () => resetFilters({ ...filters, date: "" }) });
   }
-  if (filters.batiment) chips.push({ key: "batiment", label: "Bâtiment : " + filters.batiment,
+  if (applied.get("batiment")) chips.push({ key: "batiment", label: "Bâtiment : " + applied.get("batiment"),
     onRemove: () => resetFilters({ ...filters, batiment: "" }) });
-  if (filters.accessiblePmr) chips.push({ key: "pmr", label: "PMR : " + (filters.accessiblePmr === "true" ? "accessible" : "non accessible"),
-    onRemove: () => resetFilters({ ...filters, accessiblePmr: "" }) });
-  if (filters.capaciteMin) chips.push({ key: "capacite", label: "Capacité : " + filters.capaciteMin + "+",
+  if (applied.get("accessiblePmr")) chips.push({ key: "pmr", label: "Accessible PMR",
+    onRemove: () => resetFilters({ ...filters, accessiblePmr: false }) });
+  if (applied.get("capaciteMin")) chips.push({ key: "capacite", label: "Capacité : " + applied.get("capaciteMin") + "+",
     onRemove: () => resetFilters({ ...filters, capaciteMin: "" }) });
-  if (filters.equipement) chips.push({ key: "equipement", label: "Équipement : " + (equipment[filters.equipement] || filters.equipement),
+  if (applied.get("equipement")) chips.push({ key: "equipement", label: "Équipement : " + (equipment[applied.get("equipement")] || applied.get("equipement")),
     onRemove: () => resetFilters({ ...filters, equipement: "" }) });
 
-  const filterControls = <div className="grid gap-3 lg:grid-cols-6 lg:items-end">
-    <div className="min-w-0 lg:col-span-2">
-      <RoomPeriod bookable value={filters} onChange={setFilters} />
-    </div>
-    <Field label="Bâtiment">
-      <Input maxLength={100} className="h-10" value={filters.batiment}
-        onChange={(e) => setFilters({ ...filters, batiment: e.target.value })} />
-    </Field>
-    <Field label="Accessibilité PMR">
-      <SelectField value={filters.accessiblePmr} onChange={(value) => setFilters({ ...filters, accessiblePmr: value })}
-        options={[["true", "Accessible"], ["false", "Non accessible"]]} placeholder="Toutes les salles" />
-    </Field>
-    <Field label="Capacité minimale">
-      <Input type="number" min="1" max="2147483647" step="1" placeholder="Nombre de places" className="h-10"
-        value={filters.capaciteMin} onChange={(e) => setFilters({ ...filters, capaciteMin: e.target.value })} />
-    </Field>
-    <Field label="Équipement">
-      <SelectField value={filters.equipement} onChange={(value) => setFilters({ ...filters, equipement: value })}
-        options={Object.entries(equipment)} placeholder="Tous les équipements" />
-    </Field>
-    <Button type="button" className="min-h-10 lg:col-span-6 lg:w-fit" onClick={() => runSearch(filters)}>
-      <Search className="size-4" aria-hidden="true" />Rechercher
-    </Button>
-  </div>;
+  const ends = endTimes(filters.debut);
 
   return (
     <div className="grid gap-5">
       <PageHeader
-        title={id === null ? "Catalogue des salles" : "Fiche de salle"}
+        title={id === null ? "Salles" : "Fiche de salle"}
         subtitle={id === null ? (canManage
           ? "Ouvrez une salle pour la modifier, consulter son planning ou la bloquer pour maintenance."
           : readOnly ? "Consultez les salles, leurs équipements et leur planning."
-          : "Indiquez d’abord votre créneau : seules les salles libres s’affichent. Ouvrez ensuite une salle pour voir son planning, ou réservez-la directement.") : null}
+          : "Choisissez un créneau pour voir les salles libres. Ouvert de 8 h à 12 h et de 14 h à 18 h.") : null}
         actions={<>
-          {canBook && <Button variant="outline" className="min-h-10" onClick={showMine}>
-            <CalendarCheck className="size-4" aria-hidden="true" />Mes réservations
-          </Button>}
           {canManage && id === null && <Button className="min-h-10" onClick={() => setMode("create")}>
             <Plus className="size-4" aria-hidden="true" />Ajouter une salle
           </Button>}
@@ -187,9 +192,42 @@ export default function RoomCatalog({ token, endSession, canManage, teacher, sho
 
       {id === null && (
         <form onSubmit={searchRooms} className="grid gap-3">
-          <FilterBar activeCount={chips.length} onClear={() => resetFilters()} onApply={() => runSearch(filters)}>
-            {filterControls}
-          </FilterBar>
+          <Card className="gap-0 rounded-xl p-5 shadow-sm">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
+              <Field label="Date" className="min-w-0">
+                <DateField value={filters.date} onChange={(value) => setFilters({ ...filters, date: value })} ariaLabel="Date" />
+              </Field>
+              <Field label="De" className="min-w-0">
+                <SelectField value={filters.debut} onChange={changeStart} options={startTimes.map((time) => [time, time])} />
+              </Field>
+              <Field label="À" className="min-w-0">
+                <SelectField value={filters.fin} onChange={(value) => setFilters({ ...filters, fin: value })}
+                  options={ends.map((time) => [time, time])} />
+              </Field>
+              <Field label="Bâtiment" className="min-w-0">
+                <BuildingSelect token={token} name={undefined} placeholder="Tous les bâtiments" value={filters.batiment}
+                  onChange={(value) => setFilters({ ...filters, batiment: value })} />
+              </Field>
+              <Field label="Places minimum" className="min-w-0">
+                <Input type="number" min="1" max="2147483647" step="1" placeholder="Ex. : 20" className="h-10"
+                  value={filters.capaciteMin} onChange={(e) => setFilters({ ...filters, capaciteMin: e.target.value })} />
+              </Field>
+              <Field label="Équipement" className="min-w-0">
+                <SelectField value={filters.equipement} onChange={(value) => setFilters({ ...filters, equipement: value })}
+                  options={Object.entries(equipment)} placeholder="Tous" />
+              </Field>
+              <label className="flex min-h-10 items-center gap-2 text-sm font-medium lg:col-span-4">
+                <input type="checkbox" checked={filters.accessiblePmr} className="size-4 accent-brand-600"
+                  onChange={(e) => setFilters({ ...filters, accessiblePmr: e.target.checked })} />
+                Accessible PMR
+              </label>
+              <div className="lg:col-span-2 lg:flex lg:justify-end">
+                <Button type="submit" className="min-h-10 w-full sm:w-auto">
+                  <Search className="size-4" aria-hidden="true" />Rechercher
+                </Button>
+              </div>
+            </div>
+          </Card>
           <FilterChips chips={chips} onClearAll={() => resetFilters()} />
         </form>
       )}
@@ -249,44 +287,48 @@ export default function RoomCatalog({ token, endSession, canManage, teacher, sho
             ? <EmptyState icon={SearchX} title="Aucune salle ne correspond à ces critères."
               description="Modifiez le créneau ou les filtres, puis relancez la recherche."
               action={<Button variant="outline" onClick={() => resetFilters()}>Effacer les filtres</Button>} />
-            : <EmptyState icon={Building2} title="Aucune salle dans le catalogue." />
+            : <EmptyState icon={Building2} title="Aucune salle n’est enregistrée pour le moment."
+              description="Les salles ajoutées par l’administration apparaîtront ici." />
         ) : (
           <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3" aria-label="Salles correspondant à la recherche">
             {current.data.map((room) => (
-              <li key={room.id} className="flex flex-col rounded-xl border bg-card shadow-sm transition-all duration-150 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.995]">
+              <li key={room.id} className="flex flex-col rounded-xl border bg-card p-4 shadow-sm transition-all duration-150 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.995]">
                 <button type="button"
-                  className="flex flex-1 flex-col gap-3 rounded-t-xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  aria-label={room.nom} aria-describedby={"room-info-" + room.id}
+                  className="flex flex-1 flex-col gap-1.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={"Voir la fiche de " + room.nom}
                   onClick={() => openRoom(room)}>
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                    <Building2 className="size-4" aria-hidden="true" />
-                    {room.batiment ? "Bâtiment · " + room.batiment : "Bâtiment à renseigner"}
-                  </span>
                   <span className="flex items-start justify-between gap-2">
                     <span className="text-base font-semibold">{room.nom}</span>
                     <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   </span>
-                  <span id={"room-info-" + room.id} className="grid gap-2">
-                    <span className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-                      <Users className="size-4" aria-hidden="true" />
-                      {room.capacite} {room.capacite === 1 ? "place" : "places"}
-                    </span>
-                    <span className="flex flex-wrap gap-1.5">
-                      {room.equipements.length ? room.equipements.map((item) => (
-                        <span className="rounded-md border bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground" key={item}>{equipment[item] || item}</span>
-                      )) : <span className="text-xs text-muted-foreground">Aucun équipement renseigné</span>}
-                      {room.validationRequise && <span className="rounded-md border bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground">Sur validation</span>}
-                    </span>
-                    {room.incidents?.map(a => <span key={a.reference}
-                      className="inline-flex w-fit items-center gap-1.5 rounded-full border border-status-danger-bar/30 bg-status-danger-bg px-2.5 py-0.5 text-xs font-semibold text-status-danger-fg">
-                      <TriangleAlert className="size-3" aria-hidden="true" />{incidentWarning(a)}</span>)}
+                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                    <Building2 className="size-4 shrink-0" aria-hidden="true" />
+                    {room.batiment ? "Bâtiment " + room.batiment : "Bâtiment à renseigner"} ·{" "}
+                    <Users className="size-4 shrink-0" aria-hidden="true" />
+                    {room.capacite} {room.capacite === 1 ? "place" : "places"}
                   </span>
+                  <span className="flex flex-wrap gap-1.5 pt-1">
+                    {room.equipements.length ? room.equipements.map((item) => (
+                      <span className="rounded-md border bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground" key={item}>{equipment[item] || item}</span>
+                    )) : <span className="text-xs text-muted-foreground">Aucun équipement renseigné</span>}
+                    {room.validationRequise && <span className="rounded-md border bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground">Sur validation</span>}
+                  </span>
+                  {room.incidents?.map(a => <span key={a.reference}
+                    className="inline-flex w-fit items-center gap-1.5 rounded-full border border-status-danger-bar/30 bg-status-danger-bg px-2.5 py-0.5 text-xs font-semibold text-status-danger-fg">
+                    <TriangleAlert className="size-3" aria-hidden="true" />{incidentWarning(a)}</span>)}
                 </button>
-                {canBook && <div className={cn("flex flex-wrap gap-2 border-t px-4 py-3")}>
-                  <Button className="min-h-10 flex-1" aria-label={"Réserver " + room.nom} onClick={() => setBookingRoom(room)}>
+                {canBook ? <div className={cn("mt-3 flex flex-wrap gap-2 border-t pt-3")}>
+                  <Button variant="outline" className="min-h-10 flex-1 border-primary text-primary hover:bg-brand-50 hover:text-primary dark:hover:bg-brand-950"
+                    aria-label={"Réserver " + room.nom} onClick={() => setBookingRoom(room)}>
                     {room.prioriteEnseignantRequise ? "Réserver en priorité" : "Réserver"}
                   </Button>
-                  <Button variant="outline" className="min-h-10" aria-label={"Planning de " + room.nom} onClick={() => openRoom(room)}>Planning</Button>
+                  <Button variant="ghost" className="min-h-10" aria-label={"Planning de " + room.nom} onClick={() => openRoom(room)}>
+                    Planning
+                  </Button>
+                </div> : <div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
+                  <Button variant="outline" className="min-h-10 flex-1" onClick={() => openRoom(room)}>
+                    {canManage ? "Gérer la salle" : "Voir le planning"}
+                  </Button>
                 </div>}
               </li>
             ))}

@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getTheme, toggleTheme } from "@/lib/theme";
+import { fullName as formatFullName } from "@/lib/name";
 
 const roles = {
   STUDENT: "Étudiant",
@@ -31,7 +32,7 @@ export default function AccountPanel({ me, openAdmin, onLogout }) {
   useEffect(() => {
     setTheme(getTheme());
   }, []);
-  const fullName = [me.firstName, me.lastName].filter(Boolean).join(" ");
+  const fullName = formatFullName(me.firstName, me.lastName);
   const academic = me.studentProfile || me.teacherProfile;
   const dark = theme === "dark";
 

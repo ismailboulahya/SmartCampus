@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import RoomBooking from "./RoomBooking";
-import { campusToday, periodLabel } from "./RoomTimetable";
+import { campusNow, campusToday, periodLabel } from "./RoomTimetable";
 import { isActive, reservationStatus } from "./reservationStatus";
 import { toast } from "sonner";
 import { CalendarCheck, CalendarX2, History, Loader2 } from "lucide-react";
@@ -12,24 +12,44 @@ import EmptyState from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
 import ListSkeleton from "@/components/ListSkeleton";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { statusTone } from "@/lib/status";
 
-function ReservationMeta({ r }) {
-  return <div className="grid gap-2">
-    <div><strong className="text-sm font-semibold">{r.salle}</strong>
-      {r.batiment && <span className="text-sm text-muted-foreground"> · {r.batiment}</span>}</div>
-    <p className="m-0 text-sm text-muted-foreground">{periodLabel(r.debut, r.fin)}</p>
-    <div className="flex flex-wrap items-center gap-1.5">
-      <StatusBadge value={r.statut} label={reservationStatus[r.statut]} />
+const weekdays = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."];
+const months = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+
+// « Lun. 28 déc. » à partir de "2026-12-28T09:00".
+function dayLabel(debut) {
+  const [year, month, day] = debut.slice(0, 10).split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return weekdays[weekday] + " " + day + " " + months[month - 1];
+}
+
+// « 09:00 – 11:00 » en heure du campus (déjà en heure locale dans l'API).
+function timeLabel(debut, fin) {
+  return debut.slice(11, 16) + " – " + fin.slice(11, 16);
+}
+
+const tabs = [
+  { value: "upcoming", label: "À venir" },
+  { value: "past", label: "Passées" },
+  { value: "cancelled", label: "Annulées" },
+];
+
+function ReservationDetails({ r }) {
+  const extras = r.serieId || r.presenceConfirmee || r.motif;
+  if (!extras) return null;
+  return <div className="grid gap-1">
+    <div className="flex flex-wrap gap-1.5">
       {r.serieId && <span className="rounded-md border bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground">Série hebdomadaire</span>}
       {r.presenceConfirmee && <span className="text-xs text-muted-foreground">Présence confirmée</span>}
     </div>
-    {r.motif && <p className="m-0 text-sm text-muted-foreground">{r.motif}</p>}
+    {r.motif && <span className="text-xs text-muted-foreground">{r.motif}</span>}
   </div>;
 }
 
-export default function MyReservations({ token, endSession, close }) {
+export default function MyReservations({ token, endSession, onReserve }) {
   const [items, setItems] = useState(null);
   const [rooms, setRooms] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -37,6 +57,7 @@ export default function MyReservations({ token, endSession, close }) {
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState("");
+  const [tab, setTab] = useState("upcoming");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -96,8 +117,11 @@ export default function MyReservations({ token, endSession, close }) {
       }} />;
   }
 
-  const active = items?.filter(r => isActive(r.statut)) ?? [];
-  const closed = items?.filter(r => !isActive(r.statut)) ?? [];
+  const now = campusNow();
+  const isUpcoming = r => isActive(r.statut) && r.fin >= now;
+  const upcoming = (items ?? []).filter(isUpcoming).sort((a, b) => a.debut.localeCompare(b.debut));
+  const cancelled = (items ?? []).filter(r => r.statut === "ANNULEE").sort((a, b) => b.debut.localeCompare(a.debut));
+  const past = (items ?? []).filter(r => r.statut !== "ANNULEE" && !isUpcoming(r)).sort((a, b) => b.debut.localeCompare(a.debut));
   const today = campusToday();
 
   const actions = (r) => <div className="flex flex-wrap gap-2 lg:justify-end">
@@ -116,72 +140,92 @@ export default function MyReservations({ token, endSession, close }) {
       onClick={() => setConfirm({ kind: "series", row: r })}>Annuler toute la série</Button>}
   </div>;
 
+  function rows(list, withActions) {
+    const columns = [
+      { key: "date", label: "Date" },
+      { key: "horaire", label: "Horaire" },
+      { key: "salle", label: "Salle" },
+      { key: "batiment", label: "Bâtiment" },
+      { key: "statut", label: "Statut" },
+      ...(withActions ? [{ key: "actions", label: "Actions", className: "text-right" }] : []),
+    ];
+    return <ResponsiveList
+      rows={list}
+      rowKey={r => r.id}
+      barClass={r => statusTone(r.statut).bar}
+      columns={columns}
+      renderCells={r => [
+        <span key="d" className="font-medium whitespace-nowrap">{dayLabel(r.debut)}</span>,
+        <span key="h" className="font-mono text-muted-foreground tabular-nums whitespace-nowrap">{timeLabel(r.debut, r.fin)}</span>,
+        <strong key="s" className="font-semibold">{r.salle}</strong>,
+        <span key="b" className="text-muted-foreground">{r.batiment ? "Bâtiment " + r.batiment : "—"}</span>,
+        <div key="st" className="grid gap-1.5">
+          <StatusBadge value={r.statut} label={reservationStatus[r.statut]} />
+          <ReservationDetails r={r} />
+        </div>,
+        ...(withActions ? [actions(r)] : []),
+      ]}
+      renderCard={r => <div className="grid gap-3 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="grid gap-1">
+            <span className="text-sm font-semibold">{dayLabel(r.debut)}</span>
+            <span className="font-mono text-sm text-muted-foreground tabular-nums">{timeLabel(r.debut, r.fin)}</span>
+          </div>
+          <StatusBadge value={r.statut} label={reservationStatus[r.statut]} />
+        </div>
+        <div className="grid gap-1">
+          <strong className="text-sm font-semibold">{r.salle}</strong>
+          <span className="text-sm text-muted-foreground">{r.batiment ? "Bâtiment " + r.batiment : "Bâtiment non renseigné"}</span>
+        </div>
+        <ReservationDetails r={r} />
+        {withActions && actions(r)}
+      </div>}
+    />;
+  }
+
+  function panel(list, withActions, empty) {
+    if (items === null) return error ? null : <ListSkeleton rows={4} />;
+    if (list.length === 0) return <EmptyState {...empty} />;
+    return <div className="grid gap-3">
+      {withActions && <p className="m-0 text-sm text-muted-foreground">Le jour J, confirmez votre présence entre 15 min avant et 15 min après le début :
+        sans confirmation, la salle est libérée pour les autres.</p>}
+      {rows(list, withActions)}
+    </div>;
+  }
+
   return <div className="grid gap-5">
     <PageHeader title="Mes réservations"
-      actions={<Button variant="outline" className="min-h-10" disabled={busy} onClick={close}>Retour aux salles</Button>} />
+      actions={<Button className="min-h-10" disabled={busy} onClick={onReserve}>+ Réserver une salle</Button>} />
     {error && items === null && <ErrorState message={error} onRetry={refresh} />}
     {error && items !== null && <ErrorState message={error} onRetry={refresh} compact />}
     {items === null && !error && <ListSkeleton rows={4} />}
-    {items !== null && <>
-      {active.length === 0
-        ? <EmptyState icon={CalendarCheck} title="Aucune réservation à venir."
-          description="Réservez une salle depuis le catalogue." />
-        : <div className="grid gap-3">
-          <p className="m-0 text-sm text-muted-foreground">Le jour J, confirmez votre présence entre 15 min avant et 15 min après le début :
-            sans confirmation, la salle est libérée pour les autres.</p>
-          <ResponsiveList
-            rows={active}
-            rowKey={r => r.id}
-            barClass={r => statusTone(r.statut).bar}
-            columns={[
-              { key: "salle", label: "Salle" },
-              { key: "creneau", label: "Créneau" },
-              { key: "statut", label: "Statut" },
-              { key: "actions", label: "Actions", className: "text-right" },
-            ]}
-            renderCells={r => [
-              <div key="s"><strong className="font-semibold">{r.salle}</strong>{r.batiment && <span className="text-muted-foreground"> · {r.batiment}</span>}</div>,
-              <span key="c" className="text-muted-foreground">{periodLabel(r.debut, r.fin)}</span>,
-              <div key="st" className="grid gap-1.5">
-                <StatusBadge value={r.statut} label={reservationStatus[r.statut]} />
-                <div className="flex flex-wrap gap-1.5">
-                  {r.serieId && <span className="rounded-md border bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground">Série hebdomadaire</span>}
-                  {r.presenceConfirmee && <span className="text-xs text-muted-foreground">Présence confirmée</span>}
-                </div>
-                {r.motif && <span className="text-xs text-muted-foreground">{r.motif}</span>}
-              </div>,
-              actions(r),
-            ]}
-            renderCard={r => <div className="grid gap-3 p-4">
-              <ReservationMeta r={r} />
-              {actions(r)}
-            </div>}
-          />
-        </div>}
-      {closed.length > 0 && <div className="mt-2 grid gap-3">
-        <h2 className="m-0 flex items-center gap-2 text-lg font-semibold">
-          <History className="size-5 text-muted-foreground" aria-hidden="true" />Suivi des demandes
-        </h2>
-        <ResponsiveList
-          rows={closed}
-          rowKey={r => r.id}
-          barClass={r => statusTone(r.statut).bar}
-          columns={[
-            { key: "salle", label: "Salle" },
-            { key: "creneau", label: "Créneau" },
-            { key: "statut", label: "Statut" },
-            { key: "motif", label: "Motif" },
-          ]}
-          renderCells={r => [
-            <div key="s"><strong className="font-semibold">{r.salle}</strong>{r.batiment && <span className="text-muted-foreground"> · {r.batiment}</span>}</div>,
-            <span key="c" className="text-muted-foreground">{periodLabel(r.debut, r.fin)}</span>,
-            <StatusBadge key="st" value={r.statut} label={reservationStatus[r.statut]} />,
-            <span key="m" className="text-muted-foreground">{r.motif || "—"}</span>,
-          ]}
-          renderCard={r => <div className="p-4"><ReservationMeta r={r} /></div>}
-        />
-      </div>}
-    </>}
+    {items !== null && <Tabs value={tab} onValueChange={setTab} className="min-w-0 flex-col gap-3">
+      <TabsList variant="line" aria-label="Filtrer mes réservations"
+        className="h-auto w-full justify-start gap-2 overflow-x-auto border-b border-border p-0">
+        {tabs.map(t => <TabsTrigger key={t.value} value={t.value}
+          className="min-h-11 flex-none rounded-none px-4 text-sm text-muted-foreground after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:after:opacity-100 sm:min-h-10">
+          {t.label}
+        </TabsTrigger>)}
+      </TabsList>
+      <TabsContent value="upcoming" className="mt-2">
+        {panel(upcoming, true, {
+          icon: CalendarCheck, title: "Aucune réservation à venir.",
+          description: "Réservez une salle depuis le catalogue pour voir vos réservations ici.",
+        })}
+      </TabsContent>
+      <TabsContent value="past" className="mt-2">
+        {panel(past, false, {
+          icon: History, title: "Aucune réservation passée.",
+          description: "Vos réservations terminées apparaissent ici.",
+        })}
+      </TabsContent>
+      <TabsContent value="cancelled" className="mt-2">
+        {panel(cancelled, false, {
+          icon: CalendarX2, title: "Aucune réservation annulée.",
+          description: "Les réservations que vous annulez apparaissent ici.",
+        })}
+      </TabsContent>
+    </Tabs>}
 
     <ConfirmDialog
       open={confirm != null}

@@ -53,7 +53,7 @@ export function SelectField({
       required={required}
       name={name}
     >
-      <SelectTrigger id={id} aria-label={ariaLabel} className={cn("h-10 w-full min-w-0", className)}>
+      <SelectTrigger id={id} aria-label={ariaLabel} className={cn("h-10 w-full min-w-0 data-[size=default]:h-10", className)}>
         <SelectValue placeholder={placeholder || "Choisir"} />
       </SelectTrigger>
       <SelectContent>

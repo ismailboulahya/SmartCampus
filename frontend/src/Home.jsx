@@ -3,7 +3,6 @@ import { api } from "./api";
 import { campusToday, periodLabel } from "./RoomTimetable";
 import { isActive, reservationStatus } from "./reservationStatus";
 import { campusDateTime, incidentPriorities, incidentStatus, incidentTypes } from "./incidentLabels";
-import { toast } from "sonner";
 import {
   ArrowRight,
   Building2,
@@ -11,8 +10,6 @@ import {
   CalendarClock,
   ChevronRight,
   ClipboardCheck,
-  FileWarning,
-  Loader2,
   PackageSearch,
   TriangleAlert,
   Wrench,
@@ -27,6 +24,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { displayName } from "@/lib/name";
 
 /** Date du jour en français, heure du campus : « Samedi 27 décembre 2026 ». */
 function campusDateLabel() {
@@ -102,7 +100,6 @@ function MemberHome({ session, go, endSession }) {
   const [items, setItems] = useState(null);
   const [quota, setQuota] = useState(null);
   const [revision, setRevision] = useState(0);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -127,19 +124,6 @@ function MemberHome({ session, go, endSession }) {
     setRevision(n => n + 1);
   }
 
-  async function checkIn(id) {
-    setBusy(true);
-    setError("");
-    try {
-      await api("/reservations/" + id + "/presence", { method: "POST", token });
-      toast.success("Présence confirmée. Bonne séance !");
-      setRevision(n => n + 1);
-    } catch (err) {
-      if (err.status === 401) endSession("Votre session a expiré. Reconnectez-vous.");
-      else { setError(err.message); toast.error(err.message); }
-    } finally { setBusy(false); }
-  }
-
   const today = campusToday();
   const active = items?.filter(r => isActive(r.statut)) ?? [];
   const todays = active.filter(r => r.debut.slice(0, 10) === today);
@@ -154,7 +138,7 @@ function MemberHome({ session, go, endSession }) {
   ];
 
   return <>
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {stats.map(([label, value, Icon, accent]) => <StatCard key={label} label={label} accent={error ? "neutral" : accent} icon={Icon}
         value={error ? "—" : value === null ? <Skeleton className="h-7 w-12" aria-hidden="true" /> : value} />)}
     </div>
@@ -164,32 +148,14 @@ function MemberHome({ session, go, endSession }) {
     }>
       {attention.length === 1 ? "Une réservation a été remplacée, refusée ou libérée." : attention.length + " réservations ont été remplacées, refusées ou libérées."}
     </AlertBanner>}
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Panel title="Aujourd’hui" className="border-t-4 border-t-brand-600">
-        {items === null ? !error && <ListSkeleton rows={2} /> : todays.length === 0
-          ? <EmptyState compact icon={CalendarClock} title="Aucune réservation aujourd’hui." />
-          : <>
-            <p className="m-0 text-sm text-muted-foreground">Confirmez votre présence entre 15 min avant et 15 min après le début, sinon la salle est libérée.</p>
-            <ul className="m-0 grid list-none gap-0 p-0">
-              {todays.map(r => <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3 last:border-b-0 last:pb-0">
-                <div className="min-w-0 text-sm"><strong>{r.salle}</strong>{r.batiment && " · " + r.batiment}<br />
-                  <span className="text-muted-foreground">{periodLabel(r.debut, r.fin)}</span></div>
-                {r.statut === "CONFIRMEE" && !r.presenceConfirmee
-                  ? <Button className="min-h-10" disabled={busy} onClick={() => checkIn(r.id)}>
-                    {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Je suis présent(e)
-                  </Button>
-                  : <StatusBadge value={r.presenceConfirmee ? "CONFIRMEE" : r.statut}
-                    label={r.presenceConfirmee ? "Présence confirmée" : reservationStatus[r.statut]} />}
-              </li>)}
-            </ul>
-          </>}
-      </Panel>
-
-      <Panel title="Prochaines réservations">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <Panel title="Prochaines réservations" className="py-4">
         {items === null ? !error && <ListSkeleton rows={2} /> : upcoming.length === 0
-          ? <EmptyState compact icon={CalendarCheck} title="Rien de prévu pour l’instant." />
+          ? <EmptyState compact className="py-6" icon={CalendarCheck} title="Rien de prévu pour l’instant."
+            description="Réservez une salle pour la voir ici."
+            action={<Button className="min-h-10" onClick={() => go("/salles")}>Réserver une salle</Button>} />
           : <ul className="m-0 grid list-none gap-0 p-0">
-            {upcoming.map(r => <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3 first:pt-0 last:border-b-0 last:pb-0">
+            {upcoming.map(r => <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2.5 first:pt-0 last:border-b-0 last:pb-0">
               <div className="min-w-0 text-sm"><strong>{r.salle}</strong>{r.batiment && " · " + r.batiment}<br />
                 <span className="text-muted-foreground">{periodLabel(r.debut, r.fin)}</span></div>
               <StatusBadge value={r.statut} label={reservationStatus[r.statut]} />
@@ -200,7 +166,7 @@ function MemberHome({ session, go, endSession }) {
         </button>
       </Panel>
 
-      <Panel title={teacher ? "Mes règles de réservation" : "Ma semaine"}>
+      <Panel title={teacher ? "Mes règles de réservation" : "Ma semaine"} className="py-4">
         {quota && (teacher ? <ul className="m-0 list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
           <li>Pas de quota hebdomadaire pour les enseignants.</li>
           <li>Réservation jusqu’à {quota.horizonJours} jours à l’avance.</li>
@@ -209,28 +175,12 @@ function MemberHome({ session, go, endSession }) {
         </ul> : <>
           <Meter label="Heures réservées cette semaine" value={quota.minutesCetteSemaine}
             max={quota.heuresMaxParSemaine * 60} text={hours(quota.minutesCetteSemaine) + " / " + quota.heuresMaxParSemaine + " h"} />
-          <Meter label="Réservations à venir" value={quota.reservationsAVenir} max={quota.reservationsAVenirMax}
+          <Meter label="Quota de réservations" value={quota.reservationsAVenir} max={quota.reservationsAVenirMax}
             text={quota.reservationsAVenir + " / " + quota.reservationsAVenirMax} />
           <p className="m-0 text-sm text-muted-foreground">Au-delà, votre demande attend la validation d’un administrateur.
             Réservation jusqu’à {quota.horizonJours} jours à l’avance.</p>
         </>)}
         {waiting > 0 && <p className="m-0 text-sm text-muted-foreground">{waiting === 1 ? "1 demande attend" : waiting + " demandes attendent"} la validation d’un administrateur.</p>}
-      </Panel>
-
-      <Panel title="Raccourcis">
-        <div className="grid gap-2">
-          <Shortcut icon={Building2} title="Réserver une salle" text="Choisissez un créneau, la liste ne montre que les salles libres."
-            onClick={() => go("/salles")} />
-          {teacher && <Shortcut icon={CalendarClock} title="Réserver chaque semaine" text="Ouvrez une salle, puis cochez « Répéter ce créneau »."
-            onClick={() => go("/salles")} />}
-          <Shortcut icon={CalendarCheck} title="Mes réservations" text="Modifier, annuler, suivre vos demandes." onClick={() => go("/mes-reservations")} />
-          {/* SC-53 : signaler une panne et suivre ses signalements. */}
-          <Shortcut icon={FileWarning} title="Signaler un incident" text="Équipement en panne, fuite, dégradation : suivez ensuite vos signalements."
-            onClick={() => go("/signalements")} />
-          {/* LOST : chercher ou déclarer un objet perdu ou trouvé. */}
-          <Shortcut icon={PackageSearch} title="Objets perdus et trouvés" text="Cherchez un objet perdu ou déclarez un objet trouvé."
-            onClick={() => go("/objets")} />
-        </div>
       </Panel>
     </div>
   </>;
@@ -469,11 +419,13 @@ function TechnicianHome({ session, go, endSession }) {
 export default function Home({ session, go, endSession }) {
   const { me } = session;
   const admin = me.role === "ADMIN" || me.role === "SUPERADMIN";
+  const member = !admin && me.role !== "TECHNICIAN";
   // Le compte super administrateur utilise « Super » comme prénom d'attente : « Bonjour » seul.
-  const rawFirstName = (me.firstName || "").trim();
+  const rawFirstName = displayName(me.firstName);
   const firstName = me.role === "SUPERADMIN" || rawFirstName.toLowerCase() === "super" ? "" : rawFirstName;
   return <div className="grid gap-5">
-    <PageHeader title={"Bonjour" + (firstName ? " " + firstName : "")} subtitle={campusDateLabel()} />
+    <PageHeader title={"Bonjour" + (firstName ? " " + firstName : "")} subtitle={campusDateLabel()}
+      actions={member && <Button variant="outline" className="min-h-10" onClick={() => go("/signalements")}>Signaler un incident</Button>} />
     {admin ? <AdminHome session={session} go={go} endSession={endSession} />
       : me.role === "TECHNICIAN" ? <TechnicianHome session={session} go={go} endSession={endSession} />
       : <MemberHome session={session} go={go} endSession={endSession} />}

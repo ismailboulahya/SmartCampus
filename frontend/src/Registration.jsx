@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { CircleCheck, MailCheck, ShieldCheck, UserPlus } from "lucide-react";
 import { api } from "./api";
+import Microsoft from "./Microsoft";
 import AuthShell from "@/components/auth/AuthShell";
+import MfaSetup from "@/components/auth/MfaSetup";
 import { AuthError, AuthField, AuthSubmit, PasswordField } from "@/components/auth/AuthFields";
 import { cn } from "@/lib/utils";
 
@@ -55,13 +57,11 @@ function RequestForm({ onSubmit, button, children }) {
   );
 }
 
-function Signup({ onSent }) {
+function Signup({ onSetup, microsoft }) {
   const [role, setRole] = useState("STUDENT");
   async function register({
     firstName,
     lastName,
-    email,
-    password,
     cne,
     filiere,
     matricule,
@@ -71,14 +71,14 @@ function Signup({ onSent }) {
       role === "STUDENT"
         ? { studentProfile: { cne, filiere } }
         : { teacherProfile: { matricule, departement } };
-    const reply = await api("/inscriptions", {
+    const setup = await api("/inscriptions", {
       method: "POST",
-      body: { role, firstName, lastName, email, password, ...profile },
+      body: { role, email: microsoft.email, proof: microsoft.proof, firstName, lastName, ...profile },
     });
-    onSent(reply.message);
+    onSetup(setup);
   }
   return (
-    <RequestForm onSubmit={register} button="Demander mon inscription">
+    <RequestForm onSubmit={register} button="Créer mon compte">
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium text-gray-700 dark:text-slate-300">
           Profil universitaire
@@ -116,10 +116,10 @@ function Signup({ onSent }) {
       </div>
       <Field
         label="Adresse institutionnelle"
-        name="email"
         type="email"
-        placeholder="prenom.nom@usms.ac.ma"
-        autoComplete="email"
+        value={microsoft.email}
+        readOnly
+        className="bg-muted text-muted-foreground"
       />
       <div className="grid grid-cols-2 gap-3" key={role}>
         {role === "STUDENT" ? (
@@ -134,13 +134,11 @@ function Signup({ onSent }) {
           </>
         )}
       </div>
-      <Password fresh />
     </RequestForm>
   );
 }
 
-function StepList({ current }) {
-  const steps = ["Profil universitaire", "Adresse institutionnelle", "Double authentification"];
+function StepList({ steps, current }) {
   return (
     <ol className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2" aria-label="Étapes de l’inscription">
       {steps.map((label, index) => {
@@ -201,30 +199,33 @@ const icons = {
   done: CircleCheck,
 };
 
-export default function Registration({ initialToken }) {
+export default function Registration({ initialToken, microsoft }) {
   const [stage, setStage] = useState(initialToken ? "confirm" : "register");
   const [setup, setSetup] = useState(null);
   const [message, setMessage] = useState("");
-  const current = { register: 0, sent: 1, confirm: 1, mfa: 2, done: 3 }[stage];
+  const emailStage = stage === "confirm" || stage === "sent";
+  const steps = emailStage
+    ? ["Adresse institutionnelle", "Double authentification"]
+    : ["Profil universitaire", "Double authentification"];
+  const current = stage === "mfa" ? 1 : stage === "done" ? 2 : 0;
   function sent(text) {
     setSetup(null);
     setMessage(text);
     setStage("sent");
+  }
+  function prepared(result) {
+    setSetup(result);
+    setStage("mfa");
   }
   async function confirm({ password }) {
     const result = await api("/inscriptions/email/confirmer", {
       method: "POST",
       body: { token: initialToken, password },
     });
-    setSetup(result);
-    setStage("mfa");
+    prepared(result);
   }
-  async function activate({ code }) {
-    const result = await api("/inscriptions/mfa/activer", {
-      method: "POST",
-      body: { setupToken: setup.setupToken, code },
-    });
-    setMessage(result.message);
+  function activated(text) {
+    setMessage(text);
     setSetup(null);
     setStage("done");
   }
@@ -232,44 +233,32 @@ export default function Registration({ initialToken }) {
     <AuthShell
       icon={icons[stage]}
       title={titles[stage]}
-      subtitle={subtitles[stage]}
+      subtitle={
+        stage === "register" && !microsoft
+          ? "L’inscription se fait avec votre compte Microsoft universitaire."
+          : subtitles[stage]
+      }
       maxWidth="lg:max-w-2xl"
     >
       <div key={stage}>
-        <StepList current={current} />
-        {stage === "register" && <Signup onSent={sent} />}
+        <StepList steps={steps} current={current} />
+        {stage === "register" && (microsoft ? (
+          <Signup onSetup={prepared} microsoft={microsoft} />
+        ) : (
+          <div className="space-y-1">
+            <p className="m-0 text-sm text-muted-foreground">
+              Créez votre compte avec votre adresse universitaire Microsoft. Vous compléterez
+              ensuite votre profil et activerez la double authentification.
+            </p>
+            <Microsoft register />
+          </div>
+        ))}
         {stage === "confirm" && (
           <RequestForm onSubmit={confirm} button="Confirmer mon adresse">
             <Password />
           </RequestForm>
         )}
-        {stage === "mfa" && (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Ajoutez SmartCampus à votre application d’authentification avec cette clé ou ouvrez
-              directement l’application.
-            </p>
-            <code className="block rounded-xl bg-muted px-3 py-2 font-mono text-sm break-all">
-              {setup.manualKey}
-            </code>
-            <a
-              href={setup.authenticatorUri}
-              className="inline-block text-sm font-medium text-auth hover:text-auth-hover hover:underline"
-            >
-              Ouvrir l’application
-            </a>
-            <RequestForm onSubmit={activate} button="Terminer mon inscription">
-              <Field
-                label="Code à six chiffres"
-                name="code"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                autoComplete="one-time-code"
-              />
-            </RequestForm>
-          </div>
-        )}
+        {stage === "mfa" && <MfaSetup setup={setup} onDone={activated} />}
         {(stage === "sent" || stage === "done") && (
           <p
             role="status"
@@ -278,7 +267,7 @@ export default function Registration({ initialToken }) {
             {message}
           </p>
         )}
-        {stage !== "done" && (
+        {!microsoft && stage !== "done" && (
           <details className="mt-8 rounded-xl border border-border p-4">
             <summary className="cursor-pointer text-sm font-medium text-primary">
               Recevoir un nouveau lien

@@ -194,6 +194,18 @@ class RoomCatalogIntegrationTest {
 
     @Test
     @WithMockUser(roles = "STUDENT")
+    void exposeLaListeDesBatimentsDuCampus() throws Exception {
+        mvc.perform(get("/api/salles/batiments")).andExpect(status().isOk())
+                .andExpect(jsonPath("$", containsInAnyOrder("A", "B", "C", "D", "E", "F", "G")));
+    }
+
+    @Test
+    void laListeDesBatimentsExigeUneSession() throws Exception {
+        mvc.perform(get("/api/salles/batiments")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "STUDENT")
     void combineCapaciteInclusiveEtEquipementEtRenvoieLaFicheComplete() throws Exception {
         Room amphi = rooms.save(new Room("Amphi Alpha", 30, Set.of(TypeEquipement.TABLEAU, TypeEquipement.PROJECTEUR)));
         rooms.save(new Room("Petite salle", 12, Set.of(TypeEquipement.PROJECTEUR)));

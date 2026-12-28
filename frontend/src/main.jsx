@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
+import { finishMicrosoft, isMicrosoftCallback } from "./Microsoft";
 import Registration from "./Registration";
 import Login from "./SessionPage";
 import Dashboard from "./Admin";
@@ -12,6 +13,7 @@ import TechnicianInterventions from "./TechnicianInterventions";
 import Home from "./Home";
 import ForgotPassword from "./ForgotPassword";
 import AppShell from "@/components/layout/AppShell";
+import MicrosoftGate from "@/components/auth/MicrosoftGate";
 import NavigationProgress from "@/components/NavigationProgress";
 import { Toaster } from "@/components/ui/sonner";
 import { isAdminRole, isPrivatePath, pagesFor } from "@/lib/navigation";
@@ -51,10 +53,13 @@ function storeSession(value) {
 }
 
 function App() {
-  const [path, setPath] = useState(location.pathname);
+  const [path, setPath] = useState(() => (isMicrosoftCallback() ? "/connexion" : location.pathname));
   const [session, setSession] = useState(readStoredSession);
   const [message, setMessage] = useState("");
   const [emailToken, setEmailToken] = useState(readConfirmationToken);
+  // Retour de Microsoft (Entra) : le code est échangé contre le résultat du parcours.
+  const [microsoft, setMicrosoft] = useState(() => (isMicrosoftCallback() ? { loading: true } : null));
+  const [registrationProof, setRegistrationProof] = useState(null);
   const [pending, setPending] = useState({ reservations: 0, inscriptions: 0, incidents: 0, objets: 0 });
   const role = session?.me.role;
   const canManage = isAdminRole(role);
@@ -82,6 +87,25 @@ function App() {
   }, []);
 
   useEffect(() => storeSession(session), [session]);
+
+  useEffect(() => {
+    if (!isMicrosoftCallback()) return undefined;
+    let active = true;
+    finishMicrosoft()
+      .then((result) => {
+        if (active) setMicrosoft({ result });
+      })
+      .catch((err) => {
+        if (active) {
+          setMicrosoft({
+            error: err instanceof TypeError ? "Connexion indisponible. Réessayez." : err.message,
+          });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const endSession = useCallback((reason = "") => {
     setSession(null);
@@ -142,7 +166,16 @@ function App() {
   function enter(value) {
     setSession(value);
     setMessage("");
+    setMicrosoft(null);
+    setRegistrationProof(null);
     go(path in pagesFor(value.me.role) ? path : "/accueil", true);
+  }
+
+  // Retour Microsoft pour un compte inexistant : on complète le profil, preuve à l’appui.
+  function startMicrosoftRegistration(result) {
+    setRegistrationProof({ email: result.email, proof: result.proof });
+    setMicrosoft(null);
+    go("/inscription", true);
   }
 
   function logout() {
@@ -167,14 +200,14 @@ function App() {
     if (path === "/objets") return <LostFound token={session.token} endSession={endSession} />;
     if (path === "/interventions") return <TechnicianInterventions token={session.token} endSession={endSession} />;
     if (path === "/mes-reservations") {
-      return <MyReservations token={session.token} endSession={endSession} close={() => go("/salles")} />;
+      return <MyReservations token={session.token} endSession={endSession} onReserve={() => go("/salles")} />;
     }
     if (path in adminTabs) {
       return <Dashboard session={session} endSession={endSession} tab={adminTabs[path]}
         onTab={tab => go(adminTabPaths[tab])} />;
     }
     return <RoomCatalog token={session.token} canManage={canManage} teacher={role === "TEACHER"}
-      readOnly={role === "TECHNICIAN"} endSession={endSession} showMine={() => go("/mes-reservations")} />;
+      readOnly={role === "TECHNICIAN"} endSession={endSession} />;
   }
 
   return (
@@ -211,10 +244,12 @@ function App() {
             </nav>
           </header>
           <main className="m-0 w-full max-w-none flex-1 p-0">
-            {passwordReset ? <ForgotPassword key={emailToken} token={emailToken}
+            {microsoft ? <MicrosoftGate state={microsoft} onAuthenticated={enter}
+                onRegister={startMicrosoftRegistration} onCancel={() => setMicrosoft(null)} />
+              : passwordReset ? <ForgotPassword key={emailToken} token={emailToken}
                 back={() => { setEmailToken(""); go("/connexion"); }}
                 done={(reason) => { setEmailToken(""); setMessage(reason); go("/connexion", true); }} />
-              : registration ? <Registration key={emailToken} initialToken={emailToken} /> : (
+              : registration ? <Registration key={emailToken} initialToken={emailToken} microsoft={registrationProof} /> : (
                 <>
                   {message && <p className="mx-auto mt-6 max-w-md rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-sm" role="status">{message}</p>}
                   <Login onLogin={enter} onForgot={() => { setMessage(""); go("/mot-de-passe"); }} />

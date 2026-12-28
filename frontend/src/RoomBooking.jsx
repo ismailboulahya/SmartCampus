@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import StatusBadge from "@/components/StatusBadge";
 import ErrorState from "@/components/ErrorState";
 import { Field, SelectField } from "@/components/FormField";
+import DateField from "@/components/DateField";
 
 const clockTime = "([01]?[0-9]|2[0-3]):[0-5][0-9]";
 const validTime = new RegExp("^" + clockTime + "$");
@@ -109,8 +110,8 @@ export default function RoomBooking({ room, rooms, reservationId, period, token,
           </Field>}
           <p className="m-0 text-sm text-muted-foreground">Salles réservables de 8 h à 12 h et de 14 h à 18 h. Saisissez les heures au format 24 h.</p>
           <Field label={repeat && canRepeat ? "Première séance" : "Date de réservation"}>
-            <Input type="date" name="date" value={date} required className="h-10"
-              onChange={e => setDate(e.target.value)} />
+            <DateField name="date" value={date} ariaLabel={repeat && canRepeat ? "Première séance" : "Date de réservation"}
+              onChange={setDate} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Heure de début">
@@ -131,8 +132,8 @@ export default function RoomBooking({ room, rooms, reservationId, period, token,
           </label>}
           {canRepeat && repeat && <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Dernière séance au plus tard le">
-              <Input type="date" name="until" value={until} required min={date || undefined} className="h-10"
-                onChange={e => setUntil(e.target.value)} />
+              <DateField name="until" value={until} min={date || undefined}
+                ariaLabel="Dernière séance au plus tard le" onChange={setUntil} />
             </Field>
             <Field label="Fréquence">
               <SelectField value={every} onChange={setEvery} options={[

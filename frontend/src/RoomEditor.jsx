@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, SelectField } from "@/components/FormField";
+import BuildingSelect from "./BuildingSelect";
 
 export default function RoomEditor({ mode, room, token, cancel, done, endSession }) {
   const deleting = mode === "delete";
@@ -18,6 +19,7 @@ export default function RoomEditor({ mode, room, token, cancel, done, endSession
   const [error, setError] = useState("");
   const [accessiblePmr, setAccessiblePmr] = useState(String(room?.accessiblePmr ?? ""));
   const [validationRequise, setValidationRequise] = useState(String(room?.validationRequise ?? false));
+  const [batiment, setBatiment] = useState(room?.batiment ?? "");
 
   function handleError(err) {
     if (err.status === 401) endSession("Votre session a expiré. Reconnectez-vous.");
@@ -27,9 +29,13 @@ export default function RoomEditor({ mode, room, token, cancel, done, endSession
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
+    if (!batiment) {
+      setError("Choisissez un bâtiment de A à G.");
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const body = {
-      nom: form.get("nom").trim(), batiment: form.get("batiment").trim(),
+      nom: form.get("nom").trim(), batiment,
       capacite: Number(form.get("capacite")), equipements: form.getAll("equipements"),
       accessiblePmr: accessiblePmr === "" ? null : accessiblePmr === "true",
       validationRequise: validationRequise === "true",
@@ -106,11 +112,16 @@ export default function RoomEditor({ mode, room, token, cancel, done, endSession
               <Building2 className="size-4 text-muted-foreground" aria-hidden="true" />Localisation et capacité
             </legend>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Nom de la salle">
-                <Input required minLength={2} maxLength={100} name="nom" defaultValue={room?.nom} className="h-10" />
+              <Field
+                label="Nom de la salle"
+                hint={"Lettre du bâtiment, tiret et numéro (ex. " + (batiment || "A") + "-101)."}
+              >
+                <Input required minLength={3} maxLength={100} name="nom" defaultValue={room?.nom}
+                  pattern={(batiment || "[A-G]") + "-[0-9]+"} placeholder={(batiment || "A") + "-101"}
+                  title={"Format attendu : " + (batiment || "A") + "-101"} className="h-10" />
               </Field>
               <Field label="Bâtiment">
-                <Input required maxLength={100} name="batiment" defaultValue={room?.batiment ?? ""} className="h-10" />
+                <BuildingSelect token={token} value={batiment} onChange={setBatiment} />
               </Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
