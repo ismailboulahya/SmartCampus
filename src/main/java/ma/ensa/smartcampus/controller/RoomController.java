@@ -40,6 +40,11 @@ public class RoomController {
         return schedules.forDay(id, date);
     }
 
+    @GetMapping("/batiments")
+    public List<String> buildings() {
+        return RoomService.BATIMENTS;
+    }
+
     @GetMapping
     public List<RoomDetails> list(@Valid @ModelAttribute RoomFilter filter, jakarta.servlet.http.HttpServletRequest request) {
         return incidents.withOpenIncidents(

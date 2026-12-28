@@ -38,6 +38,8 @@ public class RoomService {
             "Les informations de la salle sont obligatoires.";
     public static final String MESSAGE_SUPPRESSION_IMPOSSIBLE =
             "La salle ne peut pas être supprimée car elle est encore utilisée.";
+    /** Bâtiments du campus : liste de référence acceptée et proposée dans l'interface. */
+    public static final List<String> BATIMENTS = List.of("A", "B", "C", "D", "E", "F", "G");
 
     private static final int LONGUEUR_MINIMALE_DU_NOM = 2;
     private static final int LONGUEUR_MAXIMALE_DU_NOM = 100;
@@ -173,7 +175,7 @@ public class RoomService {
 
     private String validerBatiment(String batiment, String nom) {
         String value = batiment == null ? "" : batiment.strip();
-        if (!value.matches("[A-G]")) {
+        if (!BATIMENTS.contains(value)) {
             throw new RequeteInvalideException("Choisissez un bâtiment de A à G.");
         }
         if (!nom.matches(value + "-[0-9]+")) {
