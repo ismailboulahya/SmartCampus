@@ -1,5 +1,8 @@
 terraform/.terraform/
 terraform/terraform.tfstate
 terraform/terraform.tfstate.backup
+terraform/noeud/jenkins.pub
 ansible/.vault_pass
 ansible/inventaire/hosts.ini
+ansible/inventaire/known_hosts*
+ansible/recap.log

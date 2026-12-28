@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
+import { finishMicrosoft, isMicrosoftCallback, loadSession } from "./Microsoft";
 import Registration from "./Registration";
 import Login from "./SessionPage";
 import Dashboard from "./Admin";
@@ -68,10 +69,10 @@ function storeSession(value) {
   }
 }
 
-function App() {
+function App({ initialMessage = "", microsoft }) {
   const [path, setPath] = useState(location.pathname);
   const [session, setSession] = useState(readStoredSession);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(initialMessage);
   const [accountOpen, setAccountOpen] = useState(false);
   const [emailToken, setEmailToken] = useState(readConfirmationToken);
   const [pending, setPending] = useState({ reservations: 0, inscriptions: 0, incidents: 0, objets: 0 });
@@ -237,11 +238,12 @@ function App() {
         </div>
       </header>
       <main>
+        {session && message && <p className="session-msg" role="status">{message}</p>}
         {session ? page()
           : passwordReset ? <ForgotPassword key={emailToken} token={emailToken}
               back={() => { setEmailToken(""); go("/connexion"); }}
               done={(reason) => { setEmailToken(""); setMessage(reason); go("/connexion", true); }} />
-          : registration ? <Registration key={emailToken} initialToken={emailToken} /> : <>
+          : registration ? <Registration key={emailToken} initialToken={emailToken} microsoft={microsoft} onLogin={enter} /> : <>
             {message && <p className="session-msg" role="status">{message}</p>}
             <Login onLogin={enter} onForgot={() => { setMessage(""); go("/mot-de-passe"); }} />
           </>}
@@ -252,4 +254,26 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")).render(<App />);
+const root = createRoot(document.getElementById("root"));
+async function boot() {
+  let message = "";
+  let microsoft;
+  if (isMicrosoftCallback()) {
+    root.render(<main><p role="status">Vérification du compte Microsoft…</p></main>);
+    storeSession(null);
+    try {
+      const result = await finishMicrosoft();
+      if (result.session) {
+        storeSession(await loadSession(result.session));
+        history.replaceState(null, "", "/accueil");
+      } else {
+        microsoft = result;
+        history.replaceState(null, "", "/inscription");
+      }
+    } catch (err) {
+      message = err.message;
+    }
+  }
+  root.render(<App initialMessage={message} microsoft={microsoft} />);
+}
+boot();

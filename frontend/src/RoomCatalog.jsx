@@ -4,6 +4,7 @@ import { api } from "./api";
 import { equipment } from "./roomEquipment";
 import { incidentWarning } from "./incidentLabels";
 import RoomEditor from "./RoomEditor";
+import BuildingSelect from "./BuildingSelect";
 import RoomPeriod from "./RoomPeriod";
 import RoomBlocks from "./RoomBlocks";
 import RoomBooking from "./RoomBooking";
@@ -105,9 +106,7 @@ export default function RoomCatalog({ token, endSession, canManage, teacher, sho
         <form className="filters" onSubmit={searchRooms}>
           {/* « Quand ? » d'abord : c'est la première question de qui cherche une salle. */}
           <RoomPeriod bookable value={filters} onChange={setFilters} />
-          <label>Bâtiment
-            <input maxLength={100} value={filters.batiment} onChange={(e) => setFilters({ ...filters, batiment: e.target.value })} />
-          </label>
+          <BuildingSelect value={filters.batiment} onChange={batiment => setFilters({ ...filters, batiment })} />
           <label>Accessibilité PMR
             <select value={filters.accessiblePmr} onChange={(e) => setFilters({ ...filters, accessiblePmr: e.target.value })}>
               <option value="">Toutes les salles</option><option value="true">Accessible</option><option value="false">Non accessible</option>

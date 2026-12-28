@@ -42,7 +42,7 @@ public class PasswordResetService {
         Instant now = clock.instant();
         // Le verrou sur le compte sérialise les demandes simultanées pour une même adresse.
         users.lockForLogin(email, AccountStatus.ACTIF)
-                .filter(user -> user.getEmailVerifiedAt() != null)
+                .filter(user -> user.getMicrosoftIdentity() == null && user.getEmailVerifiedAt() != null)
                 // Le super administrateur est initialisé par la configuration du serveur.
                 .filter(user -> Hibernate.getClass(user) != SuperAdministrateur.class)
                 .ifPresent(user -> {
@@ -73,7 +73,7 @@ public class PasswordResetService {
         var entry = resets.findByTokenHash(secrets.hash(token))
                 .orElseThrow(() -> new RequeteInvalideException(INVALID_LINK));
         var user = entry.getUser();
-        if (entry.getExpiresAt() == null || !clock.instant().isBefore(entry.getExpiresAt())
+        if (user.getMicrosoftIdentity() != null || entry.getExpiresAt() == null || !clock.instant().isBefore(entry.getExpiresAt())
                 || user.getStatus() != AccountStatus.ACTIF) {
             throw new RequeteInvalideException(INVALID_LINK);
         }

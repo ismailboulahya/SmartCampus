@@ -43,6 +43,9 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/login", "/api/health", "/api/health/ready").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/login/oauth2/code/microsoft", "/api/microsoft/status").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/microsoft/start", "/api/microsoft/finish",
+                                "/api/microsoft/recover").permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/admin", "/salles", "/connexion", "/inscription",
                                 "/inscription.html", "/mot-de-passe", "/accueil", "/mes-reservations", "/signalements", "/interventions", "/admin/incidents", "/objets", "/admin/objets",
                                 "/admin/inscriptions", "/admin/comptes", "/admin/reservations", "/assets/**").permitAll()

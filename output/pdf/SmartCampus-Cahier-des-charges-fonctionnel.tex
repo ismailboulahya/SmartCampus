@@ -1,0 +1,243 @@
+% !TeX program = xelatex
+% Source UTF-8 autonome. Compiler deux fois avec XeLaTeX ou une fois avec Tectonic.
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage[left=21mm,right=21mm,top=24mm,bottom=23mm,headheight=24pt,footskip=27pt]{geometry}
+\usepackage{xcolor,array,tabularx,colortbl,fancyhdr,hyperref}
+\definecolor{ink}{HTML}{183349}
+\definecolor{teal}{HTML}{07675F}
+\definecolor{soft}{HTML}{EAF4F1}
+\definecolor{muted}{HTML}{485F71}
+\definecolor{edge}{HTML}{C5D9D8}
+\definecolor{sand}{HTML}{FFF2DD}
+\definecolor{ochre}{HTML}{844300}
+\hypersetup{pdftitle={SmartCampus — Cahier des charges fonctionnel},pdfauthor={OpenAI — Projet de travail assisté par IA},colorlinks=true,linkcolor=teal,urlcolor=teal}
+\pagestyle{fancy}\fancyhf{}
+\newcommand{\rubrique}{Périmètre et objectifs}
+\fancyhead[L]{\sffamily\small\bfseries\color{teal}SMARTCAMPUS}
+\fancyhead[R]{\sffamily\small\color{muted}\rubrique}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}Cahier des charges fonctionnel \quad / \quad Version de travail assistée par IA}
+\fancyfoot[R]{\sffamily\bfseries\color{teal}\thepage\quad / \quad\pageref*{fin}}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{edge}\leaders\hrule height .6pt\hfill}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.30}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\thd}[1]{\textsf{\bfseries\color{white}#1}}
+\newcommand{\ch}[4]{\clearpage\renewcommand{\rubrique}{#2}\phantomsection\label{#1}\pdfbookmark[1]{#4}{b#1}%
+{\sffamily\bfseries\small\color{teal}#3\par}
+{\sffamily\bfseries\fontsize{22}{25}\selectfont\color{ink}#4\par}\vspace{3pt}}
+\newcommand{\st}[1]{\par\addvspace{9pt}{\sffamily\bfseries\large\color{teal}#1\par}\nopagebreak}
+\newcommand{\ex}[2]{\par\addvspace{6pt}\noindent{\sffamily\bfseries\color{teal}#1}\par\nopagebreak\vspace{-3pt}#2\par}
+\newcommand{\enc}[4]{\par\addvspace{8pt}\begingroup\setlength{\fboxsep}{9pt}\colorbox{#1}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\raggedright\small\textsf{\bfseries\color{#2}#3}\enspace #4}}\par\endgroup}
+\newcommand{\cas}[2]{\enc{soft}{teal}{#1}{#2}}
+\newcommand{\avis}[2]{\enc{sand}{ochre}{#1}{#2}}
+
+\newcommand{\som}[3]{\noindent\hyperref[#1]{\textsf{\makebox[10mm][l]{\bfseries #2}#3\hfill\bfseries p.~\pageref*{#1}}}\par}
+\newcommand{\rep}[2]{\par\addvspace{6pt}{\sffamily\bfseries\color{teal}#1}\par\nopagebreak\vspace{-3pt}{\small #2\par}}
+\begin{document}\color{ink}\raggedright\raggedbottom
+\pdfbookmark[1]{Objet et périmètre}{pageaccueil}
+{\sffamily\bfseries\small\color{teal}SERVICES NUMÉRIQUES DU CAMPUS UNIVERSITAIRE\par}
+\vspace{9pt}
+{\sffamily\bfseries\fontsize{32}{35}\selectfont SmartCampus\par}
+{\sffamily\bfseries\fontsize{18}{22}\selectfont Cahier des charges fonctionnel\par}
+\vspace{9pt}
+\textbf{Objet du projet.} SmartCampus doit permettre à un étudiant ou à un enseignant de trouver une salle adaptée, de connaître son occupation et de la réserver sans créer de conflit. La plateforme centralise également la gestion des comptes, le traitement des incidents et la restitution des objets perdus.
+\st{Résultats attendus}
+L’usager doit pouvoir distinguer un créneau libre, bloqué ou occupé et suivre sa propre demande. L’administration doit pouvoir justifier une décision et retrouver les personnes à prévenir. Le technicien doit connaître les interventions qui lui sont confiées et consigner leur résolution.
+\st{Parcours de référence}
+Une étudiante cherche une salle de 30 places avec un projecteur pour le lendemain. Elle choisit un créneau, vérifie le planning et envoie sa demande. SmartCampus lui indique si elle peut compter sur la salle ou si elle doit attendre une décision. Si la salle devient inutilisable, elle doit en être informée et pouvoir en chercher une autre.
+\st{Sommaire}
+\som{acteurs}{01}{Acteurs et habilitations}
+\som{identite}{02}{Inscription, connexion et gestion des comptes}
+\som{salles}{03}{Catalogue des salles et emploi du temps}
+\som{regles}{04}{Décision de réservation et priorité enseignante}
+\som{suivi}{05}{Suivi, présence et réservations récurrentes}
+\som{incidents}{06}{Incidents et maintenance}
+\som{objets}{07}{Objets perdus et trouvés}
+\som{messages}{08}{Notifications et confidentialité}
+\som{recette}{09}{Recette fonctionnelle et critères d’acceptation}
+\st{Comment utiliser ce cahier}
+Les chapitres décrivent les actions possibles pour chaque profil. Les deux dernières pages proposent des mises en situation pour vérifier les règles de gestion. Les exemples de salles, de dates et de personnes sont fictifs.
+\cas{Périmètre.}{Ce document décrit les services proposés aux usagers et à l’administration dans la version étudiée. Les quinze scénarios de recette restent à exécuter avant validation par l’établissement.}
+
+\ch{acteurs}{Acteurs et habilitations}{01 \quad / \quad PÉRIMÈTRE}{Qui peut faire quoi ?}
+La plateforme distingue cinq profils de comptes. Le visiteur non connecté dispose uniquement des parcours publics nécessaires à l’inscription, à la connexion et à la récupération de son accès.
+\st{Responsabilités par profil}
+{\small\begin{tabularx}{\linewidth}{L{32mm}Y}
+\rowcolor{ink}\thd{Profil}&\thd{Fonctions accessibles dans l’espace personnel}\\
+\rowcolor{soft}Étudiant & Consulter les salles, réserver, gérer ses demandes, confirmer sa présence, signaler une panne et utiliser le service des objets perdus.\\
+Enseignant & Disposer des fonctions étudiantes de consultation et de suivi, avec des règles de réservation propres, une priorité conditionnelle et la création de séries.\\
+\rowcolor{soft}Administrateur & Examiner les inscriptions, administrer les comptes autorisés, créer des techniciens, gérer les salles, les blocages, les demandes exceptionnelles, les incidents et les restitutions.\\
+Super administrateur & Exercer les fonctions administratives, créer les administrateurs et statuer sur leurs comptes. Le compte initial est protégé.\\
+\rowcolor{soft}Technicien & Consulter les salles, accéder à ses interventions, commencer les travaux et documenter leur résolution.\\
+\end{tabularx}}
+\ex{Accueil personnalisé}{Après connexion, la plateforme doit afficher les rubriques du profil. Le tableau de bord étudiant ou enseignant présente les réservations du jour, les demandes à venir et les raccourcis utiles. L’étudiant peut consulter ses quotas.}
+\ex{Contrôle des accès}{Chaque personne peut uniquement effectuer les actions autorisées pour son profil. Seuls les profils étudiant et enseignant réservent. Le menu public ne doit pas exposer les actions d’administration. Le profil et la déconnexion restent accessibles depuis l’espace connecté.}
+\ex{Séparation des pouvoirs}{Un administrateur ne doit pas modifier son propre statut ni décider du statut d’un autre administrateur. Le super administrateur ne peut pas être bloqué par ce parcours.}
+\st{Hors périmètre}
+L’application ne gère ni les événements du campus, ni les notes, ni les inscriptions pédagogiques. Le planning désigne l’occupation d’une salle. Il ne produit pas l’emploi du temps universitaire complet d’un étudiant.
+\st{Informations visibles dès la connexion}
+L’administration retrouve les inscriptions et les réservations en attente, les incidents sans technicien et les demandes de restitution à examiner. Le technicien retrouve les interventions qui lui sont affectées.
+\cas{Mon compte.}{Chaque personne peut consulter son adresse institutionnelle et son profil. L’étudiant retrouve son CNE et sa filière. L’enseignant retrouve son matricule et son département. La déconnexion ferme l’espace personnel.}
+
+
+\ch{identite}{Gestion des comptes}{02 \quad / \quad EXIGENCES FONCTIONNELLES}{Inscription et authentification}
+\ex{Créer un dossier universitaire}{L’inscription publique est réservée aux étudiants et enseignants disposant d’une adresse en @usms.ac.ma. Le formulaire exige nom, prénom, adresse, mot de passe et profil. L’étudiant fournit son CNE et sa filière. L’enseignant fournit son matricule et son département. Les deux profils ne se cumulent pas.}
+Le mot de passe doit comporter au moins huit caractères. Une adresse déjà enregistrée ne doit pas créer un second compte. Le renvoi du lien suit un parcours distinct.
+\ex{Prouver la possession de l’adresse et associer un second facteur}{Un lien valable 30 minutes conduit à la confirmation du mot de passe. L’usager dispose ensuite de 10 minutes pour associer une application d’authentification et saisir le code temporaire à six chiffres. Le renvoi exige le mot de passe et un délai minimal de 60 secondes. Une association déjà terminée empêche le renvoi.}
+\ex{Décider de l’activation}{Les dossiers dont l’adresse et le second facteur ont été vérifiés sont présentés à l’administration. L’administrateur filtre les comptes par profil, statut ou recherche textuelle. Une décision devenue obsolète doit être refusée si un autre administrateur a déjà modifié le statut.}
+{\small\begin{tabularx}{\linewidth}{L{29mm}L{41mm}Y}
+\rowcolor{ink}\thd{État initial}&\thd{Action}&\thd{État résultant}\\
+\rowcolor{soft}En attente&Approuver ou refuser&Actif ou refusé, après les deux vérifications.\\
+Actif&Bloquer&Bloqué, accès à l’espace personnel suspendu.\\
+\rowcolor{soft}Bloqué&Débloquer&Actif, accès rétabli.\\
+Refusé&Aucune transition&Aucune réactivation par ce parcours.\\
+\end{tabularx}}
+\ex{Se connecter et récupérer son accès}{Après cinq mots de passe incorrects sur un compte actif, la connexion est verrouillée 15 minutes. Un lien de réinitialisation est valable 30 minutes et ne sert qu’une fois. La réponse à une demande de récupération ne doit pas révéler l’existence d’un compte.}
+\ex{Créer les comptes d’encadrement}{Le super administrateur dispose du compte initial. Il peut créer le premier administrateur puis les suivants. L’administration peut créer les comptes des techniciens. Aucun de ces profils ne peut être choisi lors d’une inscription publique.}
+\cas{Quand faut-il saisir le code à six chiffres ?}{L’usager le saisit pour terminer son inscription. Une fois le compte approuvé, il se connecte avec son adresse universitaire et son mot de passe.}
+\st{Exemple de décision}
+Une étudiante a confirmé son adresse, mais n’a pas encore associé son application d’authentification. Son dossier reste incomplet. Elle ne peut ni réserver ni obtenir une approbation tant que cette étape manque.
+
+
+\ch{salles}{Gestion des salles}{03 \quad / \quad EXIGENCES FONCTIONNELLES}{Catalogue et planning des salles}
+\ex{Tenir l’inventaire}{L’administration peut créer, consulter et modifier une salle. Elle ne peut la supprimer que si aucun dossier lié ne s’y oppose. La fiche comprend le nom, le bâtiment, la capacité, les équipements, l’accessibilité aux personnes à mobilité réduite et l’éventuelle obligation de validation.}
+Le nom comporte de 2 à 100 caractères. La capacité est strictement positive. Deux salles d’un même bâtiment ne peuvent pas porter le même nom. Les équipements répertoriés comprennent projecteur, climatiseur, tableau, sonorisation, ordinateur et autres équipements.
+\ex{Rechercher une salle adaptée}{Le catalogue affiche des cartes avec le nom, le bâtiment, les places et les équipements. Les filtres combinent bâtiment, capacité minimale, équipement, accessibilité et créneau. Un équipement concerné par un incident ouvert ne doit pas satisfaire une recherche qui l’exige.}
+\ex{Afficher l’occupation pendant la réservation}{Pour une salle et une date, le système calcule les portions libres, les réservations étudiantes ou enseignantes et les blocages. Il doit préserver l’identité des titulaires dans la vue commune. Une demande en attente occupe le créneau.}
+\st{Exemple de planning journalier de la salle A02}
+{\small\begin{tabularx}{\linewidth}{L{31mm}L{40mm}Y}
+\rowcolor{ink}\thd{Heure locale}&\thd{Occupation}&\thd{Interprétation}\\
+\rowcolor{soft}08 h 00 – 10 h 00&Libre&Une demande est possible si son début est futur.\\
+10 h 00 – 12 h 00&Réservé, étudiant&Un enseignant peut bénéficier de la priorité sous conditions.\\
+\rowcolor{soft}12 h 00 – 14 h 00&Fermeture&Cette plage est exclue des heures réservables.\\
+14 h 00 – 16 h 00&Bloqué&Aucun profil ne peut réserver la salle.\\
+\rowcolor{soft}16 h 00 – 18 h 00&Réservé, enseignant&Aucune substitution prioritaire.\\
+\end{tabularx}}
+\ex{Actualiser le planning}{Le planning ouvert se met à jour toutes les 15 secondes, au retour sur la fenêtre et après un conflit de réservation. Si la salle a été prise entre la consultation et la demande, l’usager doit en être averti.}
+\ex{Planifier un blocage}{L’administration précise le début, la fin et le motif. Un blocage terminé, inversé ou en chevauchement avec une réservation active ou un autre blocage est refusé. L’administration peut lever un blocage.}
+\cas{Deux motifs de fermeture.}{Un blocage planifié pour des travaux doit respecter les réservations existantes. En cas d’incident imposant une fermeture immédiate, l’administration ferme la salle. SmartCampus annule les réservations concernées et prévient leurs titulaires.}
+
+
+
+\ch{regles}{Réservations}{04 \quad / \quad RÈGLES MÉTIER}{Décider d’une réservation}
+\ex{Contrôler la demande}{Le titulaire doit être un étudiant ou un enseignant actif dont l’adresse est vérifiée. Le début doit être futur et la fin strictement postérieure, le même jour. Le créneau doit tenir entièrement dans une plage d’ouverture, à l’heure locale du campus au Maroc.}
+{\small\begin{tabularx}{\linewidth}{L{54mm}YY}
+\rowcolor{ink}\thd{Paramètre de référence}&\thd{Étudiant}&\thd{Enseignant}\\
+\rowcolor{soft}Plages réservables&8 h à 12 h et 14 h à 18 h&8 h à 12 h et 14 h à 18 h\\
+Horizon depuis la date du jour&14 jours inclus&60 jours inclus\\
+\rowcolor{soft}Durée hebdomadaire standard&8 heures incluses&Sans quota étudiant\\
+Nombre standard à venir&3 réservations incluses&Sans quota étudiant\\
+\rowcolor{soft}Création d’une série&Non&Oui\\
+\end{tabularx}}
+\ex{Appliquer les contrôles dans le bon ordre}{SmartCampus refuse une demande en dehors des horaires ou du délai autorisé, ou sur une plage bloquée. La salle ne peut pas être attribuée à deux titulaires en même temps. Deux créneaux qui se touchent à la minute de fin ne se chevauchent pas.}
+\ex{Confirmer ou demander une décision}{La réservation d’une salle ordinaire libre est confirmée automatiquement dans les limites du profil. Une salle soumise à validation exige une décision pour les étudiants comme pour les enseignants. Dépasser 8 heures sur la semaine commençant le lundi ou 3 réservations à venir entraîne une mise en attente pour l’étudiant. Un dépassement d’horizon est refusé.}
+\ex{Appliquer la priorité enseignante}{Le remplacement est possible uniquement si le demandeur est enseignant, si tous les conflits concernent des étudiants, si la salle ne requiert aucune validation et si le début demandé est strictement à plus de 24 heures. Un seul conflit enseignant suffit à refuser l’opération complète.}
+Toute réservation étudiante remplacée l’est dans son intégralité, même si le chevauchement est partiel. Un courriel doit informer chaque titulaire concerné. Le système peut proposer jusqu’à trois autres salles libres de capacité suffisante, sans réserver à sa place.
+\cas{Cas limite.}{Lundi à 9 h, un enseignant demande une salle occupée par un étudiant mardi à 9 h. Il reste exactement 24 heures, donc la priorité est refusée. Pour un début mardi à 9 h 01, la condition de préavis est satisfaite. Les autres contrôles restent applicables.}
+\ex{Départager deux demandes simultanées}{Si deux étudiants demandent le même créneau libre dans une salle ordinaire, une seule demande peut aboutir. Le second étudiant est informé du conflit et peut choisir une autre salle ou un autre horaire.}
+\cas{Exemple de quota.}{Une étudiante a déjà réservé deux séances de trois heures cette semaine. Une troisième séance de deux heures porte son total à huit heures et reste admissible. Si elle demande trois heures à la place, une décision administrative devient nécessaire.}
+
+
+\ch{suivi}{Suivi et récurrence}{05 \quad / \quad RÈGLES MÉTIER}{Suivre une réservation dans le temps}
+\ex{Consulter et modifier ses demandes}{Le titulaire retrouve ses réservations, ses quotas et l’historique des décisions. Il peut annuler ou déplacer une réservation active avant son début. Un déplacement doit appliquer les mêmes contrôles qu’une création, sans compter le créneau d’origine deux fois. En cas d’échec, la réservation initiale est conservée.}
+\ex{Traiter les demandes exceptionnelles}{L’administration consulte les demandes et peut approuver ou refuser celles qui sont en attente. Elle doit indiquer un motif de refus ou d’annulation administrative. Une demande sans réponse à son heure de début est refusée automatiquement.}
+\st{Effet de chaque état sur le planning}
+{\small\begin{tabularx}{\linewidth}{L{31mm}L{35mm}Y}
+\rowcolor{ink}\thd{État}&\thd{Occupe la salle}&\thd{Signification}\\
+\rowcolor{soft}Confirmée&Oui&Le titulaire dispose du créneau.\\
+En attente&Oui&La décision administrative reste à prendre.\\
+\rowcolor{soft}Refusée&Non&Décision défavorable ou demande expirée.\\
+Annulée&Non&Annulation du titulaire, de l’administration ou pour indisponibilité.\\
+\rowcolor{soft}Remplacée&Non&La priorité enseignante a été appliquée.\\
+Libérée&Non&La présence n’a pas été confirmée à temps.\\
+\end{tabularx}}
+\ex{Confirmer la présence}{Le titulaire d’une réservation confirmée peut signaler sa présence entre 15 minutes avant et 15 minutes après le début, bornes comprises. Après cette fenêtre, SmartCampus libère les réservations encore en cours sans présence confirmée.}
+\ex{Prévisualiser une série enseignante}{L’enseignant choisit une salle, des dates de début et de fin, une plage horaire et un intervalle compris entre une et quatre semaines. La plage de génération est limitée à 26 semaines. Chaque occurrence demeure soumise à l’horizon de 60 jours et aux autres règles de réservation.}
+L’aperçu doit distinguer les dates possibles, les remplacements prioritaires, les demandes à valider et les dates indisponibles. La création revérifie chaque date. Les dates refusées sont signalées avec leur motif. Une série sans occurrence admissible ne doit pas être conservée.
+\ex{Annuler une série}{L’annulation collective concerne uniquement les occurrences futures encore actives de la série du titulaire. Les dates passées restent consultables dans l’historique.}
+\cas{Exemple de présence.}{Pour une séance de 10 h à 11 h, le titulaire peut confirmer sa présence de 9 h 45 à 10 h 15 incluses. Passé ce délai, la salle peut être libérée si la séance est toujours en cours.}
+
+
+\ch{incidents}{Maintenance}{06 \quad / \quad EXIGENCES FONCTIONNELLES}{Signaler et traiter un incident}
+\ex{Décrire le problème}{L’usager indique une salle, la nature du problème, une priorité et une description de 10 à 1 000 caractères. Il peut préciser un équipement s’il figure dans l’inventaire de la salle. Les types proposés sont équipement, infrastructure, vandalisme, accident et autre.}
+Le système propose quatre priorités, de faible à critique en passant par moyenne et élevée. Un nouveau signalement reçoit une référence et une date de déclaration. Son auteur suit son traitement depuis ses signalements.
+\ex{Éviter les doublons}{Si un incident ouvert existe déjà pour la même salle, le même type et le même équipement, y compris lorsque l’équipement est absent des deux demandes, le système indique le doublon et réutilise l’incident existant.}
+\st{Cycle d’intervention}
+{\small\begin{tabularx}{\linewidth}{L{30mm}L{43mm}Y}
+\rowcolor{ink}\thd{Étape}&\thd{Responsable}&\thd{Résultat observable}\\
+\rowcolor{soft}Signalement&Usager&Incident signalé, référencé et horodaté.\\
+Qualification&Administration&Priorité confirmée, technicien actif assigné ou rejet motivé.\\
+\rowcolor{soft}Prise en charge&Technicien assigné ou administration&Après affectation, l’incident passe en cours.\\
+Résolution&Technicien assigné ou administration&Une note décrit l’intervention. La résolution est datée.\\
+\rowcolor{soft}Réouverture&Administration&Le blocage lié à l’incident est levé explicitement.\\
+\end{tabularx}}
+\ex{Respecter les affectations}{Le technicien consulte ses interventions et leur historique. Il ne peut pas traiter une intervention attribuée à un autre technicien. Un incident doit avoir été pris en charge avant sa résolution. L’administration peut réaffecter une intervention ouverte.}
+\ex{Fermer une salle dangereuse ou inutilisable}{L’administration peut examiner les réservations affectées avant de fermer la salle. La fermeture crée un blocage sans date de fin, annule les réservations concernées, conserve une trace et prépare les notifications aux titulaires.}
+\cas{Exemple.}{Un projecteur est défectueux. La salle cesse de satisfaire les recherches exigeant cet équipement. Une déclaration ne suffit pas à fermer toute la salle. Si l’administration la ferme, la salle reste indisponible après la réparation jusqu’à sa réouverture explicite.}
+
+
+\ch{objets}{Objets perdus et trouvés}{07 \quad / \quad EXIGENCES FONCTIONNELLES}{Retrouver et restituer un objet}
+\ex{Publier une annonce}{L’auteur déclare une perte ou une découverte. Il indique une catégorie, un titre, une description, un lieu et une date non future. Il peut associer une salle. Pour un objet trouvé, un signe distinctif caché est obligatoire afin de vérifier la propriété.}
+Les catégories couvrent électronique, papiers, clés, vêtements, sacs, livres, accessoires et autres objets. L’auteur peut modifier ou retirer une annonce encore ouverte. Une annonce en vérification ne peut plus être modifiée par ce parcours.
+\ex{Protéger les informations personnelles}{La liste ne doit afficher ni les coordonnées de l’auteur ni le détail caché. La photographie est facultative. Les formats acceptés sont JPEG, PNG et WebP, jusqu’à 2 Mio. Les cartes et papiers d’identité ne doivent pas être photographiés pour l’annonce.}
+\ex{Retrouver des correspondances}{La recherche paginée présente douze annonces par page. À partir d’une perte, le système propose au plus dix objets trouvés actifs de même catégorie, à la date de perte ou après. La salle commune et les mots partagés servent à classer les résultats.}
+Une personne reconnaissant un objet déclaré perdu peut signaler qu’elle l’a retrouvé. L’auteur est alors prévenu. Une correspondance proposée ne suffit jamais à prouver la propriété.
+\st{Séquence de restitution}
+{\small\begin{tabularx}{\linewidth}{L{29mm}Y}
+\rowcolor{ink}\thd{Étape}&\thd{Règle de gestion}\\
+\rowcolor{soft}Demande&Le demandeur fournit une preuve privée pour un objet trouvé par une autre personne. Une seule demande active est admise par couple objet et demandeur.\\
+Décision&L’administration compare la preuve et le détail caché. Elle peut refuser avec un motif ou accepter une demande. Une acceptation en cours empêche une nouvelle attribution.\\
+\rowcolor{soft}Remise&La remise physique est enregistrée après contrôle du bénéficiaire. L’objet passe à l’état restitué. Les autres demandes encore en attente sont refusées. Une seconde remise doit être impossible.\\
+Clôture&L’administration peut clôturer une annonce avec un motif et consulter son historique. Les annonces ouvertes sans suite sont clôturées après 90 jours par défaut. Une vérification en cours suspend cette clôture.\\
+\end{tabularx}}
+\cas{Contrôle de confidentialité.}{Pour un sac trouvé, les autres usagers peuvent lire sa couleur et son lieu de découverte. Un détail utilisé comme preuve, par exemple une inscription à l’intérieur du sac, doit rester hors du texte public.}
+
+
+\ch{messages}{Notifications et confidentialité}{08 \quad / \quad EXIGENCES TRANSVERSALES}{Informer les bonnes personnes}
+\ex{Rattacher le message à une action}{Chaque courriel doit correspondre à l’action réellement enregistrée. Le destinataire d’une demande en attente doit pouvoir la distinguer d’une réservation confirmée. Une modification du planning reste consultable dans l’application même si la messagerie est temporairement indisponible.}
+\st{Événements à couvrir}
+{\small\begin{tabularx}{\linewidth}{L{32mm}L{38mm}Y}
+\rowcolor{ink}\thd{Parcours}&\thd{Destinataire}&\thd{Objet du message}\\
+\rowcolor{soft}Compte&Personne concernée&Lien pour terminer l’inscription, nouveau lien demandé ou récupération du mot de passe.\\
+Réservation&Titulaire&Demande reçue, confirmation, approbation, refus, modification, annulation volontaire ou administrative.\\
+\rowcolor{soft}Changement imposé&Titulaire affecté&Remplacement prioritaire, libération faute de présence ou indisponibilité liée à un incident.\\
+Série&Enseignant&Un récapitulatif de création ou d’annulation de la série.\\
+\rowcolor{soft}Incident&Déclarant et technicien&Le déclarant est informé du signalement, du début des travaux, de la résolution ou du rejet. Le technicien reçoit l’affectation.\\
+Objet trouvé&Demandeur&Enregistrement de la demande, acceptation, refus ou confirmation de remise.\\
+\rowcolor{soft}Annonce&Auteur&Objet signalé comme retrouvé, remerciement après restitution ou information de clôture.\\
+\end{tabularx}}
+\ex{Conserver la décision en cas de retard du courriel}{Le titulaire peut consulter l’état de sa demande dans « Mes réservations » sans attendre la réception du message. Si l’envoi échoue, SmartCampus doit le retenter sans obliger l’usager à refaire sa demande.}
+\ex{Respecter la confidentialité}{Le planning commun indique la catégorie du titulaire et masque son identité. Les coordonnées de l’auteur d’une annonce, le signe distinctif caché et les preuves de propriété ne doivent pas être visibles par les autres usagers.}
+\st{Exemple de changement de titulaire}
+Un enseignant remplace une étudiante sur une plage de deux heures. L’étudiante retrouve la mention de remplacement dans son espace et reçoit un courriel l’informant de la perte du créneau. L’enseignant retrouve sa propre confirmation. Le planning commun indique une réservation enseignante.
+\cas{Résultat attendu.}{L’étudiante doit réserver elle-même une salle proposée dans le courriel. Un autre usager peut l’avoir choisie entre-temps.}
+
+\ch{recette}{Recette fonctionnelle}{09 \quad / \quad RECETTE \quad / \quad 1 SUR 2}{Vérifier les parcours prioritaires}
+\st{Préparer les essais}
+Utiliser des comptes fictifs pour les cinq profils, deux étudiants distincts, une salle ordinaire A02 et une salle B01 soumise à validation. Prévoir des créneaux futurs et isoler les essais afin que les réservations d’un cas ne modifient pas les quotas du suivant. Les heures sont celles du campus.
+\rep{Inscription et activation}{Soumettre un dossier complet, vérifier le lien puis associer l’application d’authentification. L’accès reste suspendu avant approbation. Une fois le dossier approuvé, la connexion réussit. Avec un second dossier refusé, la connexion reste impossible.}
+\rep{Authentification et récupération}{Sur un compte actif, saisir cinq mots de passe erronés. Vérifier le verrouillage pendant 15 minutes. Après ce délai, utiliser un lien de réinitialisation valide. L’ancien mot de passe et la seconde utilisation du lien doivent échouer.}
+\rep{Habilitations}{Créer un administrateur depuis le compte initial, puis un technicien depuis cet administrateur. Vérifier les accueils. L’étudiant ne peut pas créer une salle. Une fois bloqué, il perd l’accès à son espace personnel, même s’il était connecté.}
+\rep{Catalogue et blocages}{Créer A02 avec 30 places et un projecteur. La rechercher avec 25 places puis 35. Elle apparaît uniquement dans la première liste. Bloquer 14 h à 16 h, vérifier le planning déjà ouvert après actualisation, puis lever le blocage.}
+\rep{Limites horaires}{Sur une journée libre, réserver de 8 h à 10 h puis de 10 h à 12 h. Les deux créneaux sont admis. Les demandes de 11 h à 15 h, de 16 h à 16 h et de 17 h à 18 h 01 sont rejetées. Vérifier aussi le refus d’une demande étudiante à J+15.}
+\rep{Validation exceptionnelle}{Tester séparément une réservation de B01, une quatrième réservation étudiante à venir et une durée cumulée de neuf heures sur une semaine. Chaque demande attend une décision et occupe son créneau. Un refus motivé rend le créneau disponible.}
+\rep{Priorité enseignante}{Le lundi à 9 h, A02 est déjà réservée par un étudiant pour le mardi de 9 h à 11 h. L’enseignant ne peut pas le remplacer à 9 h. Pour une demande de 9 h 01 à 10 h, vérifier le remplacement intégral, la notification et l’absence de réaffectation automatique.}
+\rep{Concurrence et modification}{Deux étudiants demandent simultanément A02 sur la même plage. Une seule demande aboutit. Déplacer ensuite cette réservation vers un créneau bloqué. Vérifier que l’ancienne réservation reste intacte, puis l’annuler et contrôler son historique.}
+
+
+\ch{recetteb}{Recette et validation}{09 \quad / \quad RECETTE \quad / \quad 2 SUR 2}{Vérifier le suivi et les notifications}
+\rep{Présence et expiration}{Avec trois réservations confirmées de 10 h à 11 h sur des salles distinctes, confirmer à 9 h 45 puis à 10 h 15 pour les deux premières. Laisser la troisième sans réponse. Après 10 h 15, vérifier que seule la troisième est libérée automatiquement. Vérifier aussi le refus d’une demande restée en attente au début du créneau.}
+\rep{Récurrence}{Prévisualiser quatre séances hebdomadaires, dont une bloquée. Vérifier trois dates admissibles, une exclusion motivée et aucune réservation avant la confirmation. Créer puis annuler la série. Contrôler les créneaux libérés et les récapitulatifs.}
+\rep{Maintenance}{Signaler deux fois la panne du même projecteur. Un seul incident reste ouvert. Affecter un technicien et contrôler qu’un autre ne peut pas intervenir. Fermer la salle, vérifier les annulations et les avis. Après résolution, contrôler la levée explicite du blocage par l’administration.}
+\rep{Restitution unique}{Publier une perte et une découverte compatibles. Vérifier la suggestion et la confidentialité du signe distinctif. Faire déposer deux preuves par deux personnes. Accepter une demande et enregistrer la remise. L’autre demande est refusée et une seconde remise est impossible. Contrôler séparément la clôture d’une annonce ouverte depuis plus de 90 jours.}
+\rep{Retard et contenu des courriels}{Simuler un retard de messagerie pour une réservation soumise à validation. Le titulaire doit retrouver une seule demande en attente dans son espace. À réception, le courriel doit annoncer une demande en attente. Après approbation, le titulaire reçoit une confirmation distincte.}
+\rep{Planning partagé}{Deux usagers consultent le planning de la même salle. Le premier réserve. Le second voit la plage occupée après actualisation automatique, sans voir le nom du titulaire. Après annulation, la plage redevient libre.}
+\rep{Blocage planifié}{Tenter de planifier des travaux de 14 h à 17 h dans une salle réservée de 15 h à 16 h. Le blocage est refusé et la réservation est maintenue. Vérifier qu’un blocage limité à la plage libre de 14 h à 15 h est accepté.}
+\st{Conditions d’acceptation proposées}
+Pour chaque scénario, consigner le résultat constaté, la date, la personne chargée de la vérification et le verdict. Une double réservation, un accès indu, une divulgation de preuve ou une double restitution empêchent la validation du service concerné.
+\cas{Décision de l’établissement.}{Les responsables fonctionnels examinent les écarts, demandent les corrections nécessaires et rejouent les scénarios concernés avant d’accepter le service.}
+\label{fin}
+\end{document}

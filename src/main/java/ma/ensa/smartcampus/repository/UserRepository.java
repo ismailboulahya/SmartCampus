@@ -18,6 +18,13 @@ public interface UserRepository extends JpaRepository<Utilisateur, Long>, JpaSpe
     Optional<Utilisateur> findByEmailAndStatus(String email, AccountStatus status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Utilisateur> findByMicrosoftIdentity(String microsoftIdentity);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from Utilisateur u where u.email = :email")
+    Optional<Utilisateur> lockByEmail(String email);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from Utilisateur u where u.email = :email and u.status = :status")
     Optional<Utilisateur> lockForLogin(String email, AccountStatus status);
 

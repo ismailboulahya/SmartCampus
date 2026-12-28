@@ -3,117 +3,65 @@ pipeline {
 
     options {
         skipDefaultCheckout(true)
-        timestamps()
         disableConcurrentBuilds()
-        buildDiscarder(logRotator(numToKeepStr: '15'))
-        timeout(time: 45, unit: 'MINUTES')
+        timeout(time: 60, unit: 'MINUTES')
     }
 
     environment {
-        IMAGE_NAME = 'ghcr.io/ismailboulahya/smartcampus'
+        IMAGE = 'ghcr.io/ismailboulahya/smartcampus'
     }
 
     stages {
         stage('Checkout') {
             steps {
-                checkout scm
+                script { env.GIT_COMMIT = checkout(scm).GIT_COMMIT }
             }
         }
 
-        stage('Verify Environment') {
+        stage('Build & Test') {
+            steps { sh 'sh ./mvnw -B -ntp clean package -Dexec.skip=true' }
+        }
+
+        stage('Build Image') {
+            steps { sh 'docker build -t $IMAGE:$GIT_COMMIT -t $IMAGE:main .' }
+        }
+
+        stage('Push GHCR') {
+            environment { GHCR = credentials('ghcr-smartcampus') }
             steps {
-                script {
-                    sh 'java -version'
-                    sh 'git rev-parse --short HEAD'
-                    sh 'sh ./mvnw -v'
+                sh 'echo "$GHCR_PSW" | docker login ghcr.io -u "$GHCR_USR" --password-stdin'
+                sh 'docker push $IMAGE:$GIT_COMMIT'
+                sh 'docker push $IMAGE:main'
+            }
+            post {
+                always { sh 'docker logout ghcr.io' }
+            }
+        }
 
-                    sh 'test -f pom.xml'
-                    sh 'test -f mvnw'
-                    sh 'test -d frontend'
-
-                    env.IMAGE_REF = "${env.IMAGE_NAME}:" + sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
-                    def tag = (env.BRANCH_NAME == null || env.BRANCH_NAME == 'main')
-                            ? 'main'
-                            : env.BRANCH_NAME.replaceAll('[^A-Za-z0-9._-]', '-')
-                    env.IMAGE_TAG = "${env.IMAGE_NAME}:${tag}"
-
-                    env.DOCKER_OK = sh(script: 'command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1',
-                                       returnStatus: true) == 0 ? 'true' : 'false'
-                    env.KUBECTL_OK = sh(script: 'command -v kubectl >/dev/null 2>&1',
-                                        returnStatus: true) == 0 ? 'true' : 'false'
-                    env.NODE_OK = sh(script: 'command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1',
-                                     returnStatus: true) == 0 ? 'true' : 'false'
-
-                    echo "Commit    : ${env.IMAGE_REF}"
-                    echo "Image     : ${env.IMAGE_TAG}"
-                    echo "Docker    : ${env.DOCKER_OK == 'true' ? 'disponible' : 'absent (étapes image/pub ignorées)'}"
-                    echo "kubectl   : ${env.KUBECTL_OK == 'true' ? 'disponible' : 'absent (déploiement non exécuté)'}"
-                    echo "Node/npm  : ${env.NODE_OK == 'true' ? 'disponible' : 'absent (frontend compilé dans le Dockerfile, pas par Maven)'}"
+        stage('Create Resources') {
+            environment { KUBE_CONFIG_PATH = credentials('minikube-kubeconfig') }
+            steps {
+                dir('infra/kubernetes') {
+                    sh 'terraform init -input=false'
+                    // Reprend le namespace s'il existe déjà ; sinon "apply" le crée.
+                    sh 'terraform state list | grep -q . || terraform import kubernetes_namespace_v1.smartcampus smartcampus-local || true'
+                    sh 'terraform apply -input=false -auto-approve'
                 }
             }
         }
 
-        stage('Build') {
-            steps {
-                sh 'sh ./mvnw -B -ntp clean package -DskipTests -Dexec.skip=true'
+        stage('Configure & Deploy') {
+            environment {
+                KUBECONFIG = credentials('minikube-kubeconfig')
+                SECRETS_FILE = credentials('smartcampus-secrets')
+                GHCR = credentials('ghcr-smartcampus')
             }
-        }
-
-        stage('Test') {
-            steps {
-                sh 'sh ./mvnw -B -ntp test -Dexec.skip=true'
-            }
-        }
-
-        stage('Build Docker image') {
-            when {
-                expression { env.DOCKER_OK == 'true' }
-            }
-            steps {
-                sh '''
-                    DOCKER_BUILDKIT=1 docker build --pull \
-                        --label org.opencontainers.image.source=https://github.com/ismailboulahya/smartcampus \
-                        --label org.opencontainers.image.revision="$IMAGE_REF" \
-                        --tag "$IMAGE_REF" .
-                '''
-            }
-        }
-
-        stage('Publish to GHCR') {
-            when {
-                allOf {
-                    expression { env.DOCKER_OK == 'true' }
-                    expression { env.BRANCH_NAME == null || env.BRANCH_NAME == 'main' }
-                }
-            }
-            steps {
-                withCredentials([usernamePassword(credentialsId: 'ghcr-smartcampus',
-                        usernameVariable: 'GHCR_USER', passwordVariable: 'GHCR_TOKEN')]) {
-                    sh '''
-                        set +x
-                        set -eu
-                        DOCKER_CONFIG="$(mktemp -d)"
-                        export DOCKER_CONFIG
-                        trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-                        printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
-                        docker push "$IMAGE_REF"
-                        docker tag "$IMAGE_REF" "$IMAGE_TAG"
-                        docker push "$IMAGE_TAG"
-                    '''
-                }
-            }
+            steps { sh 'ansible-playbook infra/ansible/site.yml' }
         }
     }
 
     post {
-        always {
-            junit allowEmptyResults: true, testResults: '**/surefire-reports/*.xml'
-        }
-        success {
-            archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
-        }
-        failure {
-            echo 'Pipeline en échec : consulter le rapport JUnit et les logs des stages.'
-        }
+        always { junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml' }
+        success { archiveArtifacts artifacts: 'target/*.jar' }
     }
 }

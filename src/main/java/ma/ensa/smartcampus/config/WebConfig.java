@@ -10,7 +10,7 @@ public class WebConfig implements WebMvcConfigurer {
     public void addViewControllers(ViewControllerRegistry registry) {
         for (String path : new String[]{"/", "/admin", "/salles", "/connexion", "/inscription", "/inscription.html",
                 "/mot-de-passe", "/accueil", "/mes-reservations", "/signalements", "/interventions", "/admin/incidents", "/objets", "/admin/objets", "/admin/inscriptions", "/admin/comptes",
-                "/admin/reservations"}) {
+                "/admin/reservations", "/login/oauth2/code/microsoft"}) {
             registry.addViewController(path).setViewName("forward:/index.html");
         }
     }

@@ -21,6 +21,24 @@ spec:
             - configMapRef:
                 name: smartcampus-config
           env:
+            - name: MICROSOFT_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: smartcampus-secret
+                  key: MICROSOFT_CLIENT_ID
+                  optional: true
+            - name: MICROSOFT_TENANT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: smartcampus-secret
+                  key: MICROSOFT_TENANT_ID
+                  optional: true
+            - name: MICROSOFT_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: smartcampus-secret
+                  key: MICROSOFT_CLIENT_SECRET
+                  optional: true
             - name: REGISTRATION_ENCRYPTION_KEY
               valueFrom:
                 secretKeyRef:
